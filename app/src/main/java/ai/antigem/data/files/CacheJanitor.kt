@@ -25,7 +25,9 @@ object CacheJanitor {
         val now = System.currentTimeMillis()
         if (!force && now - lastRun < MIN_INTERVAL_MS) return
         lastRun = now
-        FOLDERS.forEach { trim(File(context.cacheDir, it)) }
+        // the budget follows the phone's RAM (DeviceMemory): 512 MB on big phones, less on small ones
+        val budget = DeviceMemory.cacheBudgetBytes(context)
+        FOLDERS.forEach { trim(File(context.cacheDir, it), budget) }
         // Import files are removed when their viewer closes. Clean up after a killed process.
         File(context.cacheDir, "incoming-chats").listFiles()?.forEach {
             if (it.lastModified() < now - MAX_AGE_MS) it.delete()

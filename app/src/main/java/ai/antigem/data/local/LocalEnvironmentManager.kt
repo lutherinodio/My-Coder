@@ -832,7 +832,7 @@ object LocalEnvironmentManager {
         if (!pending.isFile) return
         val tag = runCatching { pending.readText() }.getOrNull() ?: return
         if (tag.startsWith("bootstrap-") && File(getBinDir(context), "bash").canExecute()) {
-            _installerState.compareAndSet(LocalInstallerState.Idle, LocalInstallerState.Packages(tag, retry = true))
+            _installerState.compareAndSet(LocalInstallerState.Idle, LocalInstallerState.Packages(tag, TermuxTool.recommendedFor(context), retry = true))
         }
     }
 
@@ -1521,7 +1521,7 @@ object LocalEnvironmentManager {
             if (release != null) {
                 TermuxPackages.pending(appContext).writeText(release.tag)
                 updateInstallNotification(appContext, "", "", -2, ongoing = false, force = true)
-                _installerState.value = LocalInstallerState.Packages(release.tag)
+                _installerState.value = LocalInstallerState.Packages(release.tag, TermuxTool.recommendedFor(appContext))
             } else {
                 finishInstallation(appContext, authPreferences, "local-archive")
             }

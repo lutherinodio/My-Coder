@@ -29,6 +29,11 @@ enum class TermuxTool(val packages: String, val core: Boolean = false, val defau
     companion object {
         val required: Set<TermuxTool> = entries.filter { it.core }.toSet()
         val recommended: Set<TermuxTool> = entries.filter { it.core || it.default }.toSet()
+
+        /** Pre-selected tools on the setup screen: on small-memory phones the heavy native toolchain stays opt-in. */
+        fun recommendedFor(context: Context): Set<TermuxTool> =
+            if (ai.antigem.data.files.DeviceMemory.tier(context) == ai.antigem.data.files.DeviceMemory.Tier.FULL) recommended
+            else recommended - CLANG
     }
 }
 

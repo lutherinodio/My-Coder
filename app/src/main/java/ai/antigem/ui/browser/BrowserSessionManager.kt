@@ -181,7 +181,8 @@ class BrowserTabSession(
             val w = wv.width
             val h = wv.height
             if (w > 0 && h > 0) {
-                val scale = 0.4f
+                // per-tab previews are the browser's main RAM cost: smaller captures on small-memory phones
+                val scale = ai.antigem.data.files.DeviceMemory.previewScale(wv.context.applicationContext)
                 val scaledW = (w * scale).toInt().coerceAtLeast(1)
                 val scaledH = (h * scale).toInt().coerceAtLeast(1)
                 val bitmap = Bitmap.createBitmap(scaledW, scaledH, Bitmap.Config.ARGB_8888)

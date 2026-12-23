@@ -41,8 +41,16 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         return coil.ImageLoader.Builder(this)
             .okHttpClient(client)
             // decoded pictures kept for instant redraw: a share of the heap, not Coil's default quarter (with largeHeap
-            // that quarter of the large heap could hold well over 100 MB of chat screenshots)
-            .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(IMAGE_MEMORY_SHARE).build() }
+            // that quarter of the large heap could hold well over 100 MB of chat screenshots). Smaller phones get a
+            // smaller share (DeviceMemory): chat screenshots are heavy on a 4 GB device.
+            .memoryCache {
+                val share = when (ai.antigem.data.files.DeviceMemory.tier(this)) {
+                    ai.antigem.data.files.DeviceMemory.Tier.SMALL -> 0.06f
+                    ai.antigem.data.files.DeviceMemory.Tier.MEDIUM -> 0.10f
+                    ai.antigem.data.files.DeviceMemory.Tier.FULL -> 0.15f
+                }
+                coil.memory.MemoryCache.Builder(this).maxSizePercent(share).build()
+            }
             .build()
     }
 
@@ -161,6 +169,3 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.agent.agy.AgyCloud.init(this)
     }
 }
-
-/** Share of the app's memory class Coil may use for decoded images (its default is 0.25). */
-private const val IMAGE_MEMORY_SHARE = 0.15
