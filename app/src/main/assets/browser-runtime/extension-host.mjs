@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import https from 'node:https';
 import vm from 'node:vm';
+import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import { homedir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomUUID, randomBytes, webcrypto, createHash } from 'node:crypto';
 import dns from 'node:dns';
-import https from 'node:https';
 import { createChromeAPI } from './chrome-api.mjs';
 import { createChromePolyfill } from './chrome-polyfill.mjs';
 import { BrowserAPI, matches, safeFile } from './browser-api.mjs';
@@ -112,6 +113,58 @@ export class ExtensionHost {
     return true;
   }
 
+  // helper: a manifest-declared companion process (e.g. a local search bridge) that the host starts with the
+  // extension, health-checks, restarts if it dies, and stops on unload. Requires the helperProcess permission.
+  async startHelper(ext) {
+    const helper = ext.manifest.helper;
+    if (!helper || ext.helper) return;
+    this.permissions(ext, 'helperProcess');
+    const command = Array.isArray(helper.command) ? helper.command.map(String) : String(helper.command || '').trim().split(/\s+/);
+    if (!command.length || !command[0]) throw new Error('helper: command is required (array or string)');
+    if (command.length > 64) throw new Error('helper: too many command parts');
+    let cwd = ext.dir;
+    if (helper.cwd) {
+      const relative = String(helper.cwd);
+      if (path.isAbsolute(relative)) throw new Error('helper: cwd must be relative');
+      cwd = path.resolve(fs.realpathSync(ext.dir), relative);
+      if (!cwd.startsWith(fs.realpathSync(ext.dir) + path.sep)) throw new Error('helper: cwd escapes the extension folder');
+      if (!fs.existsSync(cwd)) throw new Error(`helper: cwd does not exist: ${relative}`);
+    }
+    const child = spawn(command[0], command.slice(1), { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    ext.helper = { child, desired: true };
+    child.stdout?.on('data', d => this.recordLog(ext.id, 'info', [`helper: ${String(d).slice(0, 400).trim()}`]));
+    child.stderr?.on('data', d => this.recordLog(ext.id, 'error', [`helper: ${String(d).slice(0, 800).trim()}`]));
+    child.on('exit', (code, signal) => {
+      if (!ext.helper?.desired || this.closed) { this.recordLog(ext.id, 'info', [`helper stopped (code ${code} ${signal || ''})`]); return; }
+      if (helper.restart === false) { ext.helper = null; return; }
+      // restart with a fixed backoff while the extension stays enabled (host shutdown stops it for good)
+      this.recordLog(ext.id, 'info', [`helper exited (code ${code} ${signal || ''}); restarting in 5s`]);
+      ext.helper = null;
+      setTimeout(() => { if (!this.closed) Promise.resolve().then(() => this.startHelper(ext)).catch(e => this.recordLog(ext.id, 'error', [`helper restart failed: ${e.message}`])); }, 5000).unref?.();
+    });
+    const health = helper.health?.url;
+    if (health) {
+      const deadline = Date.now() + Math.min(60000, Math.max(2000, helper.health.timeoutMs || 15000));
+      for (;;) {
+        try { const r = await fetch(health, { signal: AbortSignal.timeout(3000) }); if (r.ok) break; r.body?.cancel?.(); } catch {}
+        if (Date.now() > deadline) {
+          if (ext.helper) { ext.helper.desired = false; try { ext.helper.child.kill('SIGKILL'); } catch {} ext.helper = null; }
+          throw new Error(`helper: health check for ${health} did not pass in time`);
+        }
+        await sleep(500);
+      }
+    }
+    this.recordLog(ext.id, 'info', ['helper started']);
+  }
+
+  stopHelper(ext) {
+    const helper = ext.helper;
+    if (!helper) return;
+    helper.desired = false;
+    try { helper.child.kill('SIGTERM'); } catch {}
+    setTimeout(() => { try { if (helper.child.exitCode === null && helper.child.signalCode === null) helper.child.kill('SIGKILL'); } catch {} }, 3000).unref?.();
+  }
+
   // antigem.fetch: a native, CORS-free HTTP client for extension workers, gated by the networkFetch permission.
   // SSRF pinning: each redirect hop's host is resolved once, only public addresses are accepted (loopback and
   // private ranges need an explicit fetch_allow_hosts entry), and the connection is pinned to the validated IP
@@ -162,6 +215,7 @@ export class ExtensionHost {
     if (this.extensions.has(id)) { if (this.extensions.get(id).dir === dir) return this.extensions.get(id); throw new Error(`Duplicate extension id: ${id}`); }
     if (![2, 3].includes(manifest.manifest_version)) throw new Error('Only manifest versions 2 and 3 are supported');
     await this.dataFiles(dir, manifest);
+    await this.startHelper(ext);
     const state = this.readState({ id }); const ext = { id, dir, manifest, enabled: true, worldName: `antigem:${id}:${randomUUID()}`, binding: '__antigem_' + randomBytes(12).toString('hex'), resourceToken: randomBytes(24).toString('hex'), storage: { local: state.local || {}, sync: state.sync || {}, session: {} }, alarms: new Map(), scripts: [], registrations: new Map(), dynamicScripts: [], action: {}, sidePanel: {}, contexts: [] };
     if (manifest.default_locale) { try { manifest.__messages = JSON.parse(fs.readFileSync(safeFile(dir, `_locales/${manifest.default_locale}/messages.json`), 'utf8')); } catch {} }
     // Tool names are unique within an extension; separate MCP servers may reuse a name.
@@ -339,7 +393,7 @@ export class ExtensionHost {
     }
   }
   async resetRegistrations(ext) { for (const reg of ext.registrations.values()) for (const identifier of reg.ids) await reg.connection.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {}); ext.registrations.clear(); }
-  async unload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); ext.enabled = false; await this.resetRegistrations(ext); for (const a of ext.alarms.values()) clearTimeout(a.timer); for (const ctx of [...this.contexts.values()]) if (ctx.extension === ext) this.dropContext(ctx); for (const [name, entry] of this.toolRegistry) if (entry.extension === ext) this.toolRegistry.delete(name); for(const ids of this.browser.debuggers.values())ids.delete(id);this.extensions.delete(id); }
+  async unload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); ext.enabled = false; this.stopHelper(ext); await this.resetRegistrations(ext); for (const a of ext.alarms.values()) clearTimeout(a.timer); for (const ctx of [...this.contexts.values()]) if (ctx.extension === ext) this.dropContext(ctx); for (const [name, entry] of this.toolRegistry) if (entry.extension === ext) this.toolRegistry.delete(name); for(const ids of this.browser.debuggers.values())ids.delete(id);this.extensions.delete(id); }
   async reload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); const dir = ext.dir; await this.unload(id); return this.loadExtension(dir); }
   listTools(extensionId) { const tools = [...this.toolRegistry.values()].filter(e => e.extension.enabled && (extensionId === undefined || e.extension.id === extensionId)).map(e => ({ name: e.spec.name, description: e.spec.description || '', inputSchema: e.spec.inputSchema || { type: 'object', properties: {} } })); return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name))); }
   // Skill tools are added to every extension that has skills/*.md; a tool the extension declares itself takes precedence.

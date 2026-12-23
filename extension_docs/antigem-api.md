@@ -99,3 +99,16 @@ A native, CORS-free HTTP client: the request runs in the extension host (Node), 
 
 On every extension load, each file is verified against its sha256 and re-downloaded from `url` when missing or
 changed. Verified files are read with `chrome.antigem.readFile` — no manual setup after a repository install.
+
+## helper (manifest)
+
+```json
+{ "helper": { "command": ["node", "serve.js"], "cwd": "helper", "health": { "url": "http://127.0.0.1:8771/health", "timeoutMs": 15000 } } }
+```
+
+A companion process the host starts with the extension and supervises: started on load, health-checked
+against `health.url` (HTTP GET must answer 2xx within `timeoutMs`, default 15 s), restarted with a 5 s backoff
+when it dies, and stopped when the extension is unloaded or the app closes. Requires the **`helperProcess`**
+permission; `cwd` must stay inside the extension folder. stdout/stderr land in the extension's worker logs.
+Use it for a local stdio/HTTP service your tools call (the worker talks to it over `127.0.0.1` — allow that
+host in `fetch_allow_hosts` to reach it with `antigem.fetch`).
