@@ -19,7 +19,7 @@ object Donate {
      * Turn on once the donate page (buymemomo.com/antigem) is verified and public. While off, release builds show no
      * Donate row or page in Settings and never ask; debug builds always have it, to try it out.
      */
-    private const val LINK_VERIFIED = true
+    private const val LINK_VERIFIED = false
 
     /** Whether the Donate page and the ask exist in this build. */
     val enabled: Boolean = LINK_VERIFIED || ai.antigem.BuildConfig.DEBUG
@@ -31,8 +31,8 @@ object Donate {
         Link("🥟", { L.donate.page.buyMeAMomo }, "buymemomo.com/antigem", "https://buymemomo.com/antigem"),
     )
 
-    const val CONTRIBUTORS_URL = "https://github.com/antigem/antigem/graphs/contributors"
-    const val ISSUES_URL = "https://github.com/antigem/antigem/issues/new"
+    const val CONTRIBUTORS_URL = "https://github.com/lutherinodio/Forked-AntiGem-/graphs/contributors"
+    const val ISSUES_URL = "https://github.com/lutherinodio/Forked-AntiGem-/issues/new"
 
     private const val FILE = "donate_ask"
     private const val K_START = "start"

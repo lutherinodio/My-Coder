@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 import ai.antigem.i18n.L
 
 private const val TAG = "AppUpdateManager"
-private const val DEFAULT_VERSION_URL = "https://raw.githubusercontent.com/antigem/antigem/main/version.json"
+private const val DEFAULT_VERSION_URL = "https://raw.githubusercontent.com/lutherinodio/Forked-AntiGem-/main/version.json"
 // the updater's prefs (UpdateCheckWorker keeps its "last notified" version there too)
 private const val UPDATE_PREFS = "app_update_prefs"
 // the version_code beta updates were turned on at (on a beta build: the beta's own, kept up to date by offNoticeDue)
@@ -114,60 +114,9 @@ class AppUpdateManager(private val context: Context) {
         versionJsonUrl: String = DEFAULT_VERSION_URL,
         forceCheck: Boolean = false
     ): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
-        // a debug build is its own app (ai.antidev, debug key): a release APK can't install over it, so it never checks
-        if (BuildConfig.DEBUG) return@withContext Result.failure(Exception("Update checks are off in debug builds."))
-        try {
-            val request = Request.Builder()
-                .url(versionJsonUrl)
-                .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
-                .header("Cache-Control", "no-cache")
-                .build()
-
-            val response = httpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                val errorMsg = when (response.code) {
-                    404 -> L.updater.appUpdateManager.versionJsonNotFoundOnGithub
-                    403 -> L.updater.appUpdateManager.githubRateLimitExceededOrAccess
-                    else -> "Failed to fetch version info: HTTP ${response.code} (${response.message})"
-                }
-                response.close()
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-
-            val rawJson = response.body?.string() ?: return@withContext Result.failure(Exception("Empty version response from server"))
-
-            val release = releaseFor(JSONObject(rawJson)) ?: return@withContext Result.success(null)
-
-            // each release (tag v<version>) has the app as AntiGem-v<version>.apk, the chroot build as
-            // AntiGem-v<version>-chroot.apk and the x86_64 build as AntiGem-v<version>-x86_64.apk
-            // (scripts/build_all_apks.sh): an install keeps getting its own kind
-            val downloadUrl = apkUrl(release.name, BuildConfig.APK_SUFFIX)
-
-            if (release.code > BuildConfig.VERSION_CODE && downloadUrl.isNotBlank()) {
-                // Verify that the APK asset is actually published and downloadable on GitHub
-                if (!isPublished(downloadUrl)) {
-                    // Release is not yet fully published or APK is still building on CI
-                    return@withContext Result.success(null)
-                }
-
-                Result.success(
-                    AppUpdateInfo(
-                        versionCode = release.code,
-                        versionName = release.name,
-                        currentVersionCode = BuildConfig.VERSION_CODE,
-                        currentVersionName = BuildConfig.VERSION_NAME,
-                        downloadUrl = downloadUrl,
-                        changelog = release.changelog,
-                        isCritical = release.isCritical
-                    )
-                )
-            } else {
-                Result.success(null)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to check for updates: ${e.message}", e)
-            Result.failure(e)
-        }
+        // personal fork: update checks are off — updates are installed manually from the fork's Releases page
+        // (this also covers debug builds, which never checked: a release APK can't install over them)
+        Result.success(null)
     }
 
     private class RemoteRelease(
@@ -204,7 +153,7 @@ class AppUpdateManager(private val context: Context) {
     }
 
     private fun apkUrl(versionName: String, suffix: String) =
-        "https://github.com/antigem/antigem/releases/download/v$versionName/AntiGem-v$versionName$suffix.apk"
+        "https://github.com/lutherinodio/Forked-AntiGem-/releases/download/v$versionName/AntiGem-v$versionName$suffix.apk"
 
     /** Whether the release file is on GitHub (a release is published before CI has uploaded its APKs). */
     private fun isPublished(url: String): Boolean = try {
