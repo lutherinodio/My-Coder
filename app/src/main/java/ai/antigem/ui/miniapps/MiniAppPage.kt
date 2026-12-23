@@ -738,7 +738,7 @@ class MiniAppPage(private val host: MiniAppHost, app: MiniApp, override val path
     private suspend fun mcpRaw(server: String, list: Boolean, tool: String = "", args: JSONObject = JSONObject()): Any? {
         if (server.startsWith("extension_")) {
             val ext = BrowserExtensionManager.instance
-            val id = server.removePrefix("extension_")
+            val id = ext.mcpExtensionId(server) ?: server.removePrefix("extension_")
             return withContext(Dispatchers.IO) { if (list) ext.tools(id) else ext.callTool(id, tool, args) }
         }
         val req = JSONObject().put("jsonrpc", "2.0").put("id", 1)

@@ -5,7 +5,9 @@ import vm from 'node:vm';
 import readline from 'node:readline';
 import { homedir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { randomUUID, randomBytes, webcrypto } from 'node:crypto';
+import { randomUUID, randomBytes, webcrypto, createHash } from 'node:crypto';
+import dns from 'node:dns';
+import https from 'node:https';
 import { createChromeAPI } from './chrome-api.mjs';
 import { createChromePolyfill } from './chrome-polyfill.mjs';
 import { BrowserAPI, matches, safeFile } from './browser-api.mjs';
@@ -65,11 +67,101 @@ export class ExtensionHost {
   }
   dropTabContexts(tabId) { for (const c of [...this.contexts.values()]) if (c.tabId === tabId) this.dropContext(c); }
   permissions(ext, name) { const permissions = ext.manifest.permissions || []; if (!permissions.includes(name)) throw new Error(`Extension requires the ${name} permission`); }
+
+  // data_files: manifest-declared external assets (word lists, models, …), fetched once and verified against
+  // their sha256 on every load, so a repository install of the extension alone stays self-contained.
+  async dataFiles(dir, manifest) {
+    const base = fs.realpathSync(dir);
+    for (const entry of manifest.data_files || []) {
+      // safeFile() requires the path to exist already; data files are usually created here for the first time
+      const relative = String(entry.path || '');
+      if (path.isAbsolute(relative)) throw new Error(`data_files: path must be relative: ${relative}`);
+      const file = path.resolve(base, relative);
+      if (file !== base && !file.startsWith(base + path.sep)) throw new Error(`data_files: path escapes the extension folder: ${relative}`);
+      const want = String(entry.sha256 || '').toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(want)) throw new Error(`data_files: invalid sha256 for ${entry.path}`);
+      if (fs.existsSync(file)) {
+        const got = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+        if (got === want) continue;
+      }
+      if (!entry.url) throw new Error(`data_files: ${entry.path} is missing and the manifest has no url to fetch it`);
+      const response = await fetch(entry.url, { signal: AbortSignal.timeout(300000) });
+      if (!response.ok) throw new Error(`data_files: download HTTP ${response.status} for ${entry.path}`);
+      const data = Buffer.from(await response.arrayBuffer());
+      if (createHash('sha256').update(data).digest('hex') !== want) throw new Error(`data_files: checksum mismatch for ${entry.path} (refusing the download)`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const temp = file + '.' + randomUUID() + '.tmp';
+      fs.writeFileSync(temp, data, { mode: 0o600 });
+      fs.renameSync(temp, file);
+    }
+  }
+
+  isPublicIp(address) {
+    if (address.includes(':')) {
+      const a = address.toLowerCase();
+      if (a === '::' || a === '::1' || a.startsWith('fc') || a.startsWith('fd') || a.startsWith('fe8') || a.startsWith('fe9') || a.startsWith('fea') || a.startsWith('feb')) return false;
+      if (a.startsWith('::ffff:')) return this.isPublicIp(a.slice(7));
+      return true;
+    }
+    const [a, b] = address.split('.').map(Number);
+    if (a === 10 || a === 127 || a === 0) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;
+    return true;
+  }
+
+  // antigem.fetch: a native, CORS-free HTTP client for extension workers, gated by the networkFetch permission.
+  // SSRF pinning: each redirect hop's host is resolved once, only public addresses are accepted (loopback and
+  // private ranges need an explicit fetch_allow_hosts entry), and the connection is pinned to the validated IP
+  // so a DNS rebinding cannot switch the target mid-request.
+  async nativeFetch(ctx, args) {
+    this.permissions(ctx.extension, 'networkFetch');
+    const encoding = args.encoding === 'base64' ? 'base64' : 'text';
+    const maxBytes = Math.min(64 * 1024 * 1024, Math.max(1, args.maxBytes || 32 * 1024 * 1024));
+    const allows = host => (ctx.extension.manifest.fetch_allow_hosts || []).includes(host);
+    const validate = async host => {
+      if (allows(host)) return null; // explicitly allowed host: connect normally (e.g. a local helper service)
+      const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
+      for (const { address } of addrs) if (!this.isPublicIp(address)) throw new Error(`antigem.fetch: blocked non-public address for ${host} (allow it with fetch_allow_hosts)`);
+      return addrs[0]?.address || null;
+    };
+    let target = new URL(String(args.url || ''));
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error('antigem.fetch: only http(s) URLs are supported');
+    let pinned = await validate(target.hostname);
+    for (let redirects = 0;; redirects++) {
+      if (redirects > 4) throw new Error('antigem.fetch: too many redirects');
+      const response = await new Promise((resolve, reject) => {
+        const transport = target.protocol === 'https:' ? https : http;
+        const request = transport.request(target, {
+          method: ['GET', 'HEAD'].includes(args.method) ? args.method : 'GET',
+          headers: { 'user-agent': 'My Coder Extension Host', ...(args.headers || {}) },
+          lookup: (host, options, callback) => callback(null, pinned || host, pinned && pinned.includes(':') ? 6 : 4),
+        }, resolve);
+        request.on('error', reject);
+        if (args.body != null) request.write(args.encoding === 'base64' && typeof args.body === 'string' ? Buffer.from(args.body, 'base64') : String(args.body));
+        request.end();
+      });
+      if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
+        response.resume();
+        target = new URL(response.headers.location, target);
+        if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error('antigem.fetch: redirect to a non-http(s) URL');
+        pinned = await validate(target.hostname);
+        continue;
+      }
+      const chunks = []; let size = 0;
+      for await (const chunk of response) { size += chunk.length; if (size > maxBytes) { response.destroy(); throw new Error(`antigem.fetch: response larger than ${maxBytes} bytes`); } chunks.push(chunk); }
+      const body = Buffer.concat(chunks);
+      return { status: response.statusCode, ok: Math.trunc(response.statusCode / 100) === 2, headers: response.headers, body: encoding === 'base64' ? body.toString('base64') : body.toString('utf8') };
+    }
+  }
   async loadExtension(directory) {
     const dir = fs.realpathSync(directory); const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
     const id = manifest.id || path.basename(dir); if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid extension id');
     if (this.extensions.has(id)) { if (this.extensions.get(id).dir === dir) return this.extensions.get(id); throw new Error(`Duplicate extension id: ${id}`); }
     if (![2, 3].includes(manifest.manifest_version)) throw new Error('Only manifest versions 2 and 3 are supported');
+    await this.dataFiles(dir, manifest);
     const state = this.readState({ id }); const ext = { id, dir, manifest, enabled: true, worldName: `antigem:${id}:${randomUUID()}`, binding: '__antigem_' + randomBytes(12).toString('hex'), resourceToken: randomBytes(24).toString('hex'), storage: { local: state.local || {}, sync: state.sync || {}, session: {} }, alarms: new Map(), scripts: [], registrations: new Map(), dynamicScripts: [], action: {}, sidePanel: {}, contexts: [] };
     if (manifest.default_locale) { try { manifest.__messages = JSON.parse(fs.readFileSync(safeFile(dir, `_locales/${manifest.default_locale}/messages.json`), 'utf8')); } catch {} }
     // Tool names are unique within an extension; separate MCP servers may reuse a name.
@@ -184,6 +276,7 @@ export class ExtensionHost {
     if (method === 'antigem.readFile') { const file = this.filePath(args.path); const data = fs.readFileSync(file); return args.encoding === 'base64' ? data.toString('base64') : data.toString('utf8'); }
     if (method === 'antigem.writeFile') { const file = this.filePath(args.path); fs.mkdirSync(path.dirname(file), { recursive: true }); (args.append ? fs.appendFileSync : fs.writeFileSync)(file, args.data, args.encoding === 'base64' ? 'base64' : 'utf8'); return { path: file }; }
     if (method === 'antigem.download') { const file = this.filePath(args.path); if (args.reuse && fs.existsSync(file) && fs.statSync(file).size) return { path: file }; const response = await fetch(args.url, { signal: AbortSignal.timeout(180000) }); if (!response.ok) throw new Error(`Download HTTP ${response.status}`); fs.mkdirSync(path.dirname(file), { recursive: true }); const temp = file + '.' + randomUUID() + '.tmp'; try { const handle = fs.createWriteStream(temp); const { pipeline } = await import('node:stream/promises'); const { Readable } = await import('node:stream'); await pipeline(Readable.fromWeb(response.body), handle); fs.renameSync(temp, file); } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); } return { path: file }; }
+    if (method === 'antigem.fetch') return this.nativeFetch(ctx, args);
     if (method === 'antigem.mediaFrame' || method === 'antigem.mediaInfo') return this.browser.bridge(method.endsWith('mediaFrame') ? 'media/frame' : 'media/info', { ...args, path: this.filePath(args.path) });
     throw new Error(`Unsupported native operation ${method}`);
   }

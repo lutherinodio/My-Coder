@@ -88,7 +88,7 @@ export function createChromeAPI({ id, manifest, rpc, resourceBase, contextType =
   chrome.i18n.detectLanguage = api('i18n.detectLanguage'); chrome.i18n.getAcceptLanguages = api('i18n.getAcceptLanguages');
   chrome.extension = { getURL: chrome.runtime.getURL, get inIncognitoContext() { return false; } };
   chrome.antigem = {};
-  for (const name of ['automation', 'readFile', 'writeFile', 'listFiles', 'copyFile', 'stat', 'download', 'mediaFrame', 'mediaInfo']) chrome.antigem[name] = args => call(`antigem.${name}`, args);
+  for (const name of ['automation', 'readFile', 'writeFile', 'listFiles', 'copyFile', 'stat', 'download', 'mediaFrame', 'mediaInfo', 'fetch']) chrome.antigem[name] = args => call(`antigem.${name}`, args);
   async function dispatch(name, args = []) {
     if (name === 'runtime.message') {
       const [message, sender, requestId] = args; let replied = false, keepOpen = false, pending = 0;

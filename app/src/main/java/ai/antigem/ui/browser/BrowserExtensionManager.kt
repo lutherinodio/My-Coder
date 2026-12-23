@@ -300,7 +300,17 @@ class BrowserExtensionManager private constructor() {
 
     fun mcpUrl(extensionId: String) = "http://127.0.0.1:${hostPort()}/mcp?extension=${java.net.URLEncoder.encode(extensionId, "UTF-8")}"
 
-    fun mcpServerName(extensionId: String) = if (extensionId == "google-flow") "google_flow_mcp" else "extension_$extensionId"
+    /** Hyphens and other non-identifier characters become underscores: agent tool namespaces are used as
+     *  JS dot-notation in sandboxes, where `extension_search-engine.tools` is a syntax error. */
+    fun sanitizeServerId(extensionId: String) = extensionId.replace(Regex("[^a-zA-Z0-9_]"), "_")
+
+    fun mcpServerName(extensionId: String) = if (extensionId == "google-flow") "google_flow_mcp" else "extension_" + sanitizeServerId(extensionId)
+
+    /** The extension id for an extension_* server name, matching sanitized and raw ids alike. */
+    fun mcpExtensionId(serverName: String): String? {
+        val rest = serverName.removePrefix("extension_")
+        return extensions.firstOrNull { it.id == rest || sanitizeServerId(it.id) == rest }?.id
+    }
 
     private fun mcpPath(extensionId: String) = "/mcp?extension=${java.net.URLEncoder.encode(extensionId, "UTF-8")}"
 

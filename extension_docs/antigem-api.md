@@ -78,3 +78,24 @@ Paths may be absolute inside the local terminal home, `~/...`, or `/sdcard/...` 
 | `antigem.mediaFrame` | `{path,at_seconds?:number}` → `{path:absolutePng}`. Omit time for a frame near the video's end (duration minus50ms). Explicit time is clamped to clip bounds. PNG is written beside source as `frame_<stem>_<milliseconds>.png`; nearest decoded frame is used, so timestamp accuracy depends on codec. |
 
 To reuse generated image media as a Flow reference, pass its `media_id` to a Flow tool. Calling readFile/upload again is unnecessary. Local file uploads are cached by canonical stat path, size and modification time for the life of the Flow worker.
+
+## fetch({url, method?, headers?, body?, encoding?, maxBytes?})
+
+A native, CORS-free HTTP client: the request runs in the extension host (Node), not in the WebView, so
+`fetch()` here is not limited by page CORS. Requires the **`networkFetch`** permission.
+
+- Returns `{status, ok, headers, body}`; `body` is text, or base64 with `encoding:'base64'` (send base64 with
+  `encoding:'base64'` too). `maxBytes` caps the response (default 32 MB).
+- **SSRF pinning**: only public addresses are reachable. Loopback/private ranges need the host in the manifest's
+  `fetch_allow_hosts` array (e.g. a local helper service on 127.0.0.1). The connection is pinned to the validated
+  address, so DNS rebinding cannot switch the target mid-request. Redirects are followed (max 5), each hop
+  re-validated.
+
+## data_files (manifest)
+
+```json
+{ "data_files": [ { "url": "https://example.com/words.txt", "path": "data/words.txt", "sha256": "<64 hex>" } ] }
+```
+
+On every extension load, each file is verified against its sha256 and re-downloaded from `url` when missing or
+changed. Verified files are read with `chrome.antigem.readFile` — no manual setup after a repository install.
