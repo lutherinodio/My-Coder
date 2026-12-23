@@ -79,9 +79,16 @@ fi
 #   zcompile ~/.zshrc &>/dev/null &
 # fi
 
+# nvm lazy-load: sourcing nvm.sh eagerly costs ~200ms and extra memory in EVERY shell start. Load it on
+# the first nvm/node/npm/npx call instead; without a matching binary the system node (nodejs-lts) is used.
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  __nvm_load() { unset -f nvm node npm npx 2>/dev/null; [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"; \. "$NVM_DIR/nvm.sh"; }
+  nvm() { __nvm_load; nvm "$@"; }
+  node() { __nvm_load; node "$@"; }
+  npm() { __nvm_load; npm "$@"; }
+  npx() { __nvm_load; npx "$@"; }
+fi
 
 
 # Added by Antigravity CLI installer

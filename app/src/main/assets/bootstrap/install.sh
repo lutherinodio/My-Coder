@@ -56,6 +56,9 @@ for package in "$@"; do
         ripgrep) run command -v rg ;;
         openssh) run command -v ssh ;;
         nodejs-lts) run command -v node ;;
+        golang) run command -v go ;;
+        rust) run command -v cargo ;;
+        openjdk-21) run command -v java ;;
     esac
 done
 
