@@ -1,0 +1,74 @@
+# My Coder fork backlog
+
+Findings from the 2026-12-23 audit and implementation pass. Tracked here because this repository
+has issues disabled. Work items are grouped by area; file paths are relative to the repo root.
+
+## 1. UI redesign (source: docs/eta_ui_guide/)
+
+State per PROGRESS.md: phases 0, 2, 3 complete; phases 1, 4-7 "awaiting (re)test";
+phase 8 (settings) 8.0-8.4 implemented, 8.5-8.11 + alpha items awaiting compilation and phone
+review; ~15 side-tracks pending the same.
+
+### Verified code findings (top 10)
+1. Only ~57 of 194 settings files use the shared `SettingsCardRow`/`SettingsRows`; ~106 raw
+   `AlertDialog(` calls (`ui/settings/system/GlobalContextScreen.kt:130`, `GitHubScreen.kt:137`,
+   `GitLabScreen.kt:303`, `NetcapSettingsScreen.kt`, `ReaScreen.kt`, `TroubleshootScreen.kt`,
+   `AgentHistoryScreen.kt` and more)
+2. 18 distinct hardcoded corner radii: `RoundedCornerShape(10.dp)` x229, `8.dp` x171, `12.dp` x169
+   vs `SettingsCorner = 16.dp` (`settings/components/SettingsCards.kt:23`) and the chat composer's 24 dp
+3. ~110 raw `fontSize =` literals across `ui/` (13/11/12/13.5 sp dominate) vs the shared scale in
+   `theme/ChatType.kt:55-60`
+4. `attention/AttentionBanner.kt:106-107` hardcoded `#F5A524`/`#3CB371` accents while
+   `theme/ThemeState.kt:119-120` defines theme `warning`/`success`
+5. `claude/ClaudeChatControls.kt:103-107` hardcoded plan-group accents in the model menu
+6. `jarvis/JarvisOverlay.kt:93-101` (+ `JarvisPanel.kt:99`, `JarvisQuickSettings.kt:199`) use a fully
+   private hardcoded dark palette; ignore the Eta scheme, Monet and pure-black
+7. Recording/live indicators bypass the theme: `components/MarkdownContent.kt:1707,1807`,
+   `browser/BrowserScreen.kt:1831,1840`, `components/FloatingVideoPlayerOverlay.kt:99,139,182,277`
+8. `components/ComposerEditor.kt:87` hardcoded light-fill hack when `surfaceContainer == surface`
+9. Duplicated palettes: `privatespace/SpaceCommon.kt:249-255,377-379`;
+   `teams/MemberFace.kt:37-52` + `teams/TeamsIcon.kt:16` (same amber twice)
+10. Old-theme retirement pending (guide: "deprecate the entire old theme system"):
+    `theme/AppTheme.kt:688-689` fallbacks; `files/FileExplorer.kt:619` still builds its header from
+    `chatPartBackground()` instead of the shared `components/ToolHeader.kt`; `ui/notes`, mini apps
+    and onboarding still consume legacy `ModernUi`/theme paths
+
+### Order of work
+1. Install the built beta APK and phone-test the already-written redesign phases (they compile
+   for the first time in the 2026-12-23 builds)
+2. Introduce shared radius/type tokens; migrate the hot screens
+3. Migrate remaining settings files to `SettingsCards`/`SettingsSheet`
+4. Retire the legacy theme paths
+
+## 2. Platform: deferred extension/runtime improvements
+
+Implemented on 2026-12-23 (see extension-host.mjs + extension_docs/antigem-api.md):
+helper/daemon lifecycle, `chrome.antigem.fetch()` (SSRF-pinned), manifest `data_files`,
+MCP server-id normalization.
+
+Remaining:
+- [ ] PDF text extraction primitive for extension workers (needs a bundled parser)
+- [ ] "Enable for all agents" MCP toggle (per-agent attachment is by design; a global auto-attach
+      touches every agent's config writer)
+- [ ] `LocalChatStore.list()` metadata index — it JSON-decodes every chat's full history to build
+      the chat list (LocalChatStore.kt:50); O(all history) per drawer refresh
+- [ ] Browser tab count is uncapped (preview scale is already RAM-adaptive; BrowserSessionManager.kt:144,191)
+- [ ] Downloads/My Coder timestamped filenames accumulate (ImageDownloadHelper, ArtifactDownloadHelper,
+      ConversationExport/ShareHelper)
+- [ ] Helper lifecycle hardening: kill the child's whole process group (currently single child,
+      SIGTERM then SIGKILL; grandchildren may survive)
+
+## 3. Branding: drawn assets that still say AntiGem
+
+All text strings are rebranded. These are vector/drawn assets needing design work:
+- [ ] Launcher icon: `res/drawable/ic_launcher_foreground.xml` ("Prism" cut-gem vector) + background;
+      also used by home-screen widgets and the Terminal/Interceptor launcher entries
+- [ ] Splash wordmark: `res/drawable/splash_wordmark.xml` draws "AntiGem" lettering on the start
+      screen (Android 12+)
+- [ ] Optional: notification small icon (`res/drawable-*/ic_notif_antigem.png`), legacy PNG mipicons
+      (`res/mipmap-*/ic_launcher.png`, Android 7)
+
+## 4. Build profile
+
+Releases build one APK: arm64, unrooted (x86_64 and chroot variants removed from
+`.github/workflows/release.yml`). Restore those build lines from git history if that changes.
