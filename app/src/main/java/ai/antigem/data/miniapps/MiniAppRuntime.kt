@@ -196,7 +196,11 @@ object MiniAppConsole {
             runCatching {
                 dir.mkdirs()
                 val f = File(dir, "console.log")
-                if (f.length() > MAX_FILE) f.renameTo(File(dir, "console.log.1"))
+                if (f.length() > MAX_FILE) {
+                    // keep one generation only: an unbounded console.log.1 grows forever for a chatty app
+                    File(dir, "console.log.1").delete()
+                    f.renameTo(File(dir, "console.log.1"))
+                }
                 val time = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date(e.time))
                 f.appendText("$time ${level.uppercase().padEnd(5)} $message${if (source.isNotBlank()) "  ($source)" else ""}\n")
             }

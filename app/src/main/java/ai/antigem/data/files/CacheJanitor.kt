@@ -16,7 +16,7 @@ object CacheJanitor {
     private const val PART_MAX_AGE_MS = 60L * 60 * 1000
     private const val MIN_INTERVAL_MS = 60_000L
 
-    val FOLDERS = listOf("bridge-media", "claude-attachments", "explorer_open", ai.antigem.data.remote.HubMediaResolver.HUB_MEDIA_DIR)
+    val FOLDERS = listOf("bridge-media", "claude-attachments", "explorer_open", "shared_open", ai.antigem.data.remote.HubMediaResolver.HUB_MEDIA_DIR)
 
     @Volatile private var lastRun = 0L
 
@@ -28,6 +28,11 @@ object CacheJanitor {
         FOLDERS.forEach { trim(File(context.cacheDir, it)) }
         // Import files are removed when their viewer closes. Clean up after a killed process.
         File(context.cacheDir, "incoming-chats").listFiles()?.forEach {
+            if (it.lastModified() < now - MAX_AGE_MS) it.delete()
+        }
+        // Update APKs sit as single files in cacheDir's root (no folder of their own): sweep abandoned ones
+        // (a download interrupted after install, or an install that never came).
+        File(context.cacheDir).listFiles { f -> f.name.startsWith("antiGem_update_") && f.name.endsWith(".apk") }?.forEach {
             if (it.lastModified() < now - MAX_AGE_MS) it.delete()
         }
     }

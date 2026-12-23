@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"net"
 	"net/http"
@@ -31,10 +32,11 @@ func GenerateToken() string {
 	for i := 0; i < TokenLen; i++ {
 		num, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
 		if err != nil {
-			b[i] = charset[(time.Now().UnixNano()+int64(i))%int64(len(charset))]
-		} else {
-			b[i] = charset[num.Int64()]
+			// crypto/rand failing means no unpredictable token is possible: refuse instead of falling back to
+			// time-derived characters, which an attacker could guess
+			panic("security: crypto/rand unavailable: " + err.Error())
 		}
+		b[i] = charset[num.Int64()]
 	}
 	return string(b)
 }
@@ -69,7 +71,9 @@ func ResolveToken(cliToken string) string {
 	_ = os.Chmod(filepath.Dir(tokenFile), 0700)
 
 	if len(cliToken) == TokenLen {
-		writeTokenFile(tokenFile, cliToken)
+		if err := writeTokenFile(tokenFile, cliToken); err != nil {
+			log.Printf("security: saving CLI token to %s failed: %v", tokenFile, err)
+		}
 		return cliToken
 	}
 
@@ -81,16 +85,27 @@ func ResolveToken(cliToken string) string {
 		}
 	}
 
-	// Generate and persist new token
+	// Generate and persist new token. The app reads the same file: if the save fails, serving a token the app
+	// will never see silently breaks auth, so keep (and serve) the saved one when there is any.
 	newToken := GenerateToken()
-	writeTokenFile(tokenFile, newToken)
+	if err := writeTokenFile(tokenFile, newToken); err != nil {
+		if data, rerr := os.ReadFile(tokenFile); rerr == nil {
+			if saved := strings.TrimSpace(string(data)); len(saved) == TokenLen {
+				log.Printf("security: token save failed (%v), keeping the saved token", err)
+				return saved
+			}
+		}
+		log.Printf("security: token save failed: %v", err)
+	}
 	return newToken
 }
 
 // writeTokenFile saves the token 0600. os.WriteFile keeps the mode of a file that already exists, so chmod after.
-func writeTokenFile(path, token string) {
-	_ = os.WriteFile(path, []byte(token), 0600)
-	_ = os.Chmod(path, 0600)
+func writeTokenFile(path, token string) error {
+	if err := os.WriteFile(path, []byte(token), 0600); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0600)
 }
 
 // MaskSecret shows only the start of a secret ("abcd…"), for logs other people may read.

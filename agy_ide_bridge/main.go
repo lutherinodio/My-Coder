@@ -1125,6 +1125,8 @@ func run(options devicelink.Options, args []string) int {
 	if dshMgr != nil {
 		dshMgr.StopAll()
 	}
+	// browser-terminal shells are pty session leaders: without this they survive the bridge's exit
+	term.Default.KillAll()
 	agyWeb.Close()
 	if hubMgr != nil {
 		hubMgr.Stop()

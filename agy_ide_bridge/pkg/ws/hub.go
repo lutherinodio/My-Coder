@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 
@@ -38,6 +39,9 @@ type ClientConn struct {
 func (c *ClientConn) SendJSON(v interface{}) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	// a stalled TCP client must not block forever: Broadcast holds the hub's read lock while sending, so one
+	// never-returning WriteJSON would wedge registering and closing clients too (pkg/term caps its writes the same way)
+	_ = c.ws.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	return c.ws.WriteJSON(v)
 }
 
@@ -117,6 +121,8 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client := &ClientConn{ws: rawConn, wantsCSRF: r.URL.Query().Get("hub_csrf") == "1"}
+	// bound incoming frames like pkg/term does: an authenticated client sending an unbounded frame holds memory
+	rawConn.SetReadLimit(8 << 20)
 
 	h.mu.Lock()
 	h.clients[client] = true

@@ -372,6 +372,12 @@ class LocalChatBackend(
         val cut = if (c.messages[i].role == "assistant") i else i + 1
         val kept = c.messages.take(cut)
         if (kept.lastOrNull()?.role != "user") return
+        // dropped answers may hold image copies of their own; the files would otherwise stay in media/ forever
+        val dropped = c.messages.drop(cut)
+        if (dropped.any { it.images.isNotEmpty() }) {
+            val paths = dropped.flatMap { it.images }
+            backendScope.launch(Dispatchers.IO) { chats.deleteImages(paths) }
+        }
         runTurn(c.copy(messages = kept, updatedAt = now()))
     }
 
@@ -384,7 +390,13 @@ class LocalChatBackend(
         val text = c.messages[i].content
         val changed = c.copy(messages = c.messages.take(i), updatedAt = now())
         chat = changed
-        backendScope.launch(Dispatchers.IO) { chats.save(changed); reloadList() }
+        // the taken-back message's image copies would otherwise stay in media/ forever
+        val dropped = c.messages.drop(i)
+        backendScope.launch(Dispatchers.IO) {
+            chats.save(changed)
+            chats.deleteImages(dropped.flatMap { it.images })
+            reloadList()
+        }
         _contextUsed.value = estimate(changed)
         emit()
         onRestored(text)

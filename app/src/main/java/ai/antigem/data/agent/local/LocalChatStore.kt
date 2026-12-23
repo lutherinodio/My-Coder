@@ -78,6 +78,14 @@ class LocalChatStore(context: Context) {
         file(id).delete()
     }
 
+    /** Deletes the image copies of dropped messages (each message owns its own copies, see [saveImage]). */
+    fun deleteImages(paths: Collection<String>) {
+        paths.forEach { p ->
+            val f = File(p)
+            if (f.isFile && f.parentFile == mediaDir) f.delete()
+        }
+    }
+
     private val mediaDir = File(dir, "media").apply { mkdirs() }
 
     /** Keeps an image the user sent (shrunk to at most 1536 px, JPEG) and returns its path; null when it can't be read. */

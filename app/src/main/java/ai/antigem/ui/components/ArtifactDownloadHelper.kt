@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import ai.antigem.i18n.L
@@ -189,7 +188,7 @@ object ArtifactDownloadHelper {
             return try {
                 val fixedSource = ai.antigem.data.preferences.AuthPreferences.rebaseBridgeUrl(source)
                 val client = if (ai.antigem.data.preferences.AuthPreferences.isBridgeUrl(fixedSource))
-                    ai.antigem.data.remote.AgyBridgeService.instance.client else OkHttpClient()
+                    ai.antigem.data.remote.AgyBridgeService.instance.client else ai.antigem.data.files.FileExplorerApi.transferClient
                 val req = Request.Builder().url(fixedSource).get().build()
                 client.newCall(req).execute().use { resp ->
                     if (resp.isSuccessful) resp.body?.bytes() else null
