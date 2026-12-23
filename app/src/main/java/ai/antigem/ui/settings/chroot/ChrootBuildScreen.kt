@@ -64,7 +64,7 @@ internal class ChrootBuildDownload : androidx.lifecycle.ViewModel() {
     var pending by mutableStateOf<File?>(null)
 }
 
-private const val RELEASES_PAGE = "https://github.com/lutherinodio/Forked-AntiGem-/releases/latest"
+private const val RELEASES_PAGE = "https://github.com/lutherinodio/My-Coder/releases/latest"
 
 /**
  * The normal build has no Linux bridge, which the Ubuntu chroot runs: instead of the chroot setup, this page downloads

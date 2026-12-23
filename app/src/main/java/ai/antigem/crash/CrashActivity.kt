@@ -151,7 +151,7 @@ class CrashActivity : SafeComponentActivity() {
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
     private companion object {
-        const val ISSUES_URL = "https://github.com/lutherinodio/Forked-AntiGem-/issues/new"
+        const val ISSUES_URL = "https://github.com/lutherinodio/My-Coder/issues/new"
         const val MAX_URL_CHARS = 7500
     }
 }
