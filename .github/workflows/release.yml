@@ -114,16 +114,14 @@ jobs:
           if [[ -n "$APP_ID" ]]; then identity+=(--app-id "$APP_ID"); fi
           if [[ -n "$APP_NAME" ]]; then identity+=(--app-name "$APP_NAME"); fi
 
-          # All three builds write the same mapping.txt. Save each before starting the next build.
+          # Both builds write the same mapping.txt. Save each before starting the next build.
+          # x86_64 is not built: this fork targets Android phones (arm64) only.
           mapping=app/build/outputs/mapping/release/mapping.txt
           ./scripts/build_all_apks.sh --release "${identity[@]}"
           zip -j "output/AntiGem-${RELEASE_TAG}-mapping.zip" "$mapping"
 
           ./scripts/build_all_apks.sh --release --chroot "${identity[@]}"
           zip -j "output/AntiGem-${RELEASE_TAG}-chroot-mapping.zip" "$mapping"
-
-          ./scripts/build_all_apks.sh --release --x86_64 "${identity[@]}"
-          zip -j "output/AntiGem-${RELEASE_TAG}-x86_64-mapping.zip" "$mapping"
 
       - name: Remove Keystore
         if: always()
