@@ -14,6 +14,8 @@ permissions:
 env:
   ALPHA_APP_ID: ai.antialp
   ALPHA_APP_NAME: Alpha
+  BETA_APP_ID: io.mycoder
+  BETA_APP_NAME: My Coder
 
 jobs:
   build-and-release:
@@ -61,7 +63,9 @@ jobs:
 
           $CHANGELOG"
           elif [ "$CHANNEL" = "beta" ]; then
-            CHANGELOG="Beta for testing: it installs over the stable app and keeps your data. Going back to the stable version means waiting for the next stable release (or uninstalling).
+            echo "app_id=$BETA_APP_ID" >> "$GITHUB_OUTPUT"
+            echo "app_name=$BETA_APP_NAME" >> "$GITHUB_OUTPUT"
+            CHANGELOG="Beta for testing: it installs alongside AntiGem as **$BETA_APP_NAME** with a different package ID (\`$BETA_APP_ID\`) and keeps its own app data. Going back to the stable version means uninstalling this build.
 
           $CHANGELOG"
           fi
