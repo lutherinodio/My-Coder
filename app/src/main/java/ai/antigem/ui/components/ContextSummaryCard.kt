@@ -29,7 +29,7 @@ import android.widget.Toast
 import kotlinx.coroutines.delay
 
 // Adapted from Mangi-11/Eta 0fbbd4b, ContextCompactionSheet.kt (GPL-3.0).
-// AntiGem keeps the summary in the transcript so its selection and editing controls stay local.
+// My Coder keeps the summary in the transcript so its selection and editing controls stay local.
 @Composable
 private fun CompactionMarker(label: String, expanded: Boolean = false, onToggle: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme

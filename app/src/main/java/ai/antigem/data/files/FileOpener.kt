@@ -56,8 +56,8 @@ object FileOpener {
             setDataAndType(uri, mime)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             clipData = ClipData.newRawUri(name, uri)
-            // a mini app package: straight to AntiGem's own installer, the way a file manager hands an .apk to Android's
-            // (signed: the installer opens AntiGem's own files only for AntiGem)
+            // a mini app package: straight to My Coder's own installer, the way a file manager hands an .apk to Android's
+            // (signed: the installer opens My Coder's own files only for My Coder)
             if (mime == ai.antigem.data.miniapps.MiniAppSigning.MIME && !forceChooser) {
                 setClassName(context, "ai.antigem.ui.miniapps.MiniAppInstallActivity")
                 IncomingUriGuard.signOwn(context, this)

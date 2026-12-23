@@ -88,7 +88,7 @@ internal fun Modifier.noAutofill(): Modifier = semantics { contentDataType = Con
 
 /**
  * True while the page's text is kept out of the accessibility tree: no screen reader or other real accessibility tool
- * is on. Then nothing reading that tree sees the page: AntiGem's phone-control service, `uiautomator dump` run through
+ * is on. Then nothing reading that tree sees the page: My Coder's phone-control service, `uiautomator dump` run through
  * ADB, Shizuku or root by an agent, or another app's accessibility service. Screenshots are already black (FLAG_SECURE),
  * so such a tool sees nothing at all. With TalkBack, Switch Access, Voice Access… on, the page reads as normal.
  */
@@ -100,7 +100,7 @@ internal fun Modifier.hiddenFromTools(): Modifier = if (LocalSpaceHideFromTools.
 
 /**
  * A screen reader or another real accessibility tool the user turned on (TalkBack; on Android 12+ also Switch Access,
- * Voice Access and other services marked as accessibility tools). Not AntiGem's own phone-control service, and never
+ * Voice Access and other services marked as accessibility tools). Not My Coder's own phone-control service, and never
  * uiautomator or other shell tools (they are no accessibility service).
  */
 internal fun realAccessibilityOn(context: Context): Boolean {
@@ -219,8 +219,8 @@ internal val NoLearningTextInput = PlatformTextInputInterceptor { request, nextH
 }
 
 /**
- * File picker places on this phone. AntiGem has all-files access and agents in its terminal run as the app, so they can
- * read anything saved there (the phone's storage, Downloads, SD cards and USB drives while plugged in, AntiGem's and
+ * File picker places on this phone. My Coder has all-files access and agents in its terminal run as the app, so they can
+ * read anything saved there (the phone's storage, Downloads, SD cards and USB drives while plugged in, My Coder's and
  * Termux's own folders). Anything else (Google Drive, other cloud apps) is off the phone.
  */
 private val PHONE_STORAGE_AUTHORITIES = setOf(
@@ -403,7 +403,7 @@ internal fun StrengthBar(password: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * The PIN pad: AntiGem's own buttons, so no keyboard app ever sees the PIN. [length] dots (0 = unknown length).
+ * The PIN pad: My Coder's own buttons, so no keyboard app ever sees the PIN. [length] dots (0 = unknown length).
  */
 @Composable
 internal fun PinPad(

@@ -54,7 +54,7 @@ internal sealed class ChrootBuildStep {
     object Idle : ChrootBuildStep()
     object Looking : ChrootBuildStep()
     data class Downloading(val progress: Float, val done: Long, val total: Long) : ChrootBuildStep()
-    /** Downloaded; [opened] is false when Android first asked to allow installing apps from AntiGem. */
+    /** Downloaded; [opened] is false when Android first asked to allow installing apps from My Coder. */
     data class Downloaded(val file: File, val opened: Boolean) : ChrootBuildStep()
     data class Failed(val message: String) : ChrootBuildStep()
 }

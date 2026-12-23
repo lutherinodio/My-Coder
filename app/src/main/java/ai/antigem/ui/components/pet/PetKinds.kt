@@ -8,7 +8,7 @@ import org.json.JSONObject
  * [restAfterS] / [sleepAfterS] 0 = never; [moveFps] 0 = every screen frame; [activity] 0 off … 3 often.
  * [outside]: also over the home screen and other apps (PetFloating), [outsideWhen] [OUTSIDE_ALWAYS] or [OUTSIDE_WORKING].
  * [outsideDoubleTap]: what a double-tap on it does there: [TAP_NOTHING] (it spins), [TAP_FLOAT] / [TAP_APP] (the chat
- * that needs the user, in the floating window / in AntiGem).
+ * that needs the user, in the floating window / in My Coder).
  */
 data class PetSettings(
     val kind: PetKind = PetKind.GEMMY,
@@ -112,10 +112,10 @@ data class PetSettings(
         val SLEEP_AFTER = listOf(30, 50, 120, 300, 0)
         val IDLE_FPS = listOf(15, 20, 30, 60)
         val MOVE_FPS = listOf(30, 60, 0)
-        /** Outside AntiGem: always, or only while an agent works. */
+        /** Outside My Coder: always, or only while an agent works. */
         const val OUTSIDE_ALWAYS = 0
         const val OUTSIDE_WORKING = 1
-        /** Double-tap over other apps: nothing new (it spins), the chat in the floating window, or in AntiGem. */
+        /** Double-tap over other apps: nothing new (it spins), the chat in the floating window, or in My Coder. */
         const val TAP_NOTHING = 0
         const val TAP_FLOAT = 1
         const val TAP_APP = 2
@@ -209,7 +209,7 @@ internal fun createArtFor(s: PetSettings, d: Float, live: Boolean = true): PetAr
 internal fun createPackArt(packId: String, look: ai.antigem.ui.components.pet.pack.PackLook, workAnim: Int, d: Float): PetArt? =
     ai.antigem.ui.components.pet.pack.PetPacks.load(packId)?.let { ai.antigem.ui.components.pet.pack.SpritePetArt(d, it, look, workAnim, live = false) }
 
-/** What the pet in [s] says (a picture pet: its pack's lines, AntiGem's own where it has none). */
+/** What the pet in [s] says (a picture pet: its pack's lines, My Coder's own where it has none). */
 internal fun linesFor(s: PetSettings): PetLines = if (s.kind == PetKind.PACK) packLines(s.packId, s.displayName())
 else PetLines(s.kind, s.look().name(s.kind), axe = s.look().option(s.kind) == 0)
 

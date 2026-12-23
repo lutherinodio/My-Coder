@@ -18,7 +18,7 @@ import java.util.concurrent.Executors
  * work through it; reload the page to see changes.
  *
  * Loopback is not private on a phone: any app (by scanning ports) and any website (by DNS rebinding) could otherwise
- * send requests, any method and body, to the VM with the user's hub session. So the link AntiGem opens carries a
+ * send requests, any method and body, to the VM with the user's hub session. So the link My Coder opens carries a
  * one-time token ([AUTH_PATH]); the answer sets a cookie (HttpOnly, SameSite=Strict) that every later request needs, and
  * a request whose Host is not this preview's own is refused.
  */
@@ -91,7 +91,7 @@ object CloudPreviewServer {
                     write(out, 403, "Forbidden", mapOf("Content-Type" to "text/plain"), "Forbidden".toByteArray())
                     return
                 }
-                // the link from AntiGem: token → cookie, then on to the page
+                // the link from My Coder: token → cookie, then on to the page
                 if (target.startsWith("$AUTH_PATH?")) {
                     val q = runCatching { URI("http://x$target").rawQuery }.getOrNull().orEmpty().split('&')
                         .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }

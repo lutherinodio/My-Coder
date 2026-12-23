@@ -106,7 +106,7 @@ internal fun HistoryHeader(state: LazyListState, onNewChat: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "AntiGem", Modifier.weight(1f).semantics { heading() },
+            "My Coder", Modifier.weight(1f).semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis

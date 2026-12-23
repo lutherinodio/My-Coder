@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The floating call window (Settings → Antigravity → Voice calls, off by default): drawn over other apps ("Display over
- * other apps") while a call runs and AntiGem is not on screen. Open, it is a panel on the lower half of the screen
+ * other apps") while a call runs and My Coder is not on screen. Open, it is a panel on the lower half of the screen
  * ([AgyVoiceFloatingPanel]); minimized, a circle that can be dragged and docks to a side ([AgyVoiceFloatingCircle]).
  *
  * A call started from the Voice call tile or shortcut opens as the panel; leaving the app during a call shows the

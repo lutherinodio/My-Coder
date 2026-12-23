@@ -53,7 +53,7 @@ object GitLabManager {
     }
 
     fun tokenUrl(host: String = _state.value.host): String =
-        "https://$host/-/user_settings/personal_access_tokens?name=AntiGem&scopes=api,write_repository"
+        "https://$host/-/user_settings/personal_access_tokens?name=My Coder&scopes=api,write_repository"
 
     data class Account(
         val login: String,
@@ -428,7 +428,7 @@ object GitLabManager {
         }
         val signedIn = glabInstalled && (value("AUTH") == "1" || statusOk || tokenSource != null)
 
-        // If the user hasn't picked a host in AntiGem yet and signed into a self-hosted instance in the terminal, follow it.
+        // If the user hasn't picked a host in My Coder yet and signed into a self-hosted instance in the terminal, follow it.
         val cliDefaultHost = value("DEFHOST")?.let(::normalizeHost)
         if (allowAdoptDefaultHost && glabInstalled && !signedIn && savedHost == null &&
             cliDefaultHost != null && !cliDefaultHost.equals(host, true)

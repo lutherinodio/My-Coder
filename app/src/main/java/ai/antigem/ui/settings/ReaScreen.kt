@@ -588,7 +588,7 @@ private fun ManualSetupCard(state: ReaManager.State, cardBg: Color, cardBorder: 
     }
     val repo = runCatching { ai.antigem.ui.browser.PluginRepositories.parse(state.source) }.getOrNull()
     val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "antigem/antigem_plugins"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/rea/skills/rea/scripts"
-    // In the Ubuntu chroot the scripts run inside it, as root (AntiGem copies the files to /opt/antigem/share/antigem-rea)
+    // In the Ubuntu chroot the scripts run inside it, as root (My Coder copies the files to /opt/antigem/share/antigem-rea)
     val chrootSetup = "sudo env ANTIGEM_RUNTIME=chroot bash /opt/antigem/share/antigem-rea/rea-setup.sh"
     val steps = if (state.chroot) listOf(
         L.settings.rea.n1TheSetupFilesAreIn to "$chrootSetup help",

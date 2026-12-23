@@ -87,7 +87,7 @@ import kotlinx.coroutines.withContext
 // ------------------------------------------------------------------ welcome
 
 /**
- * The first page: what AntiGem is, the language button (top corner; opens [onOpenLanguage]), a suggestion to use the
+ * The first page: what My Coder is, the language button (top corner; opens [onOpenLanguage]), a suggestion to use the
  * phone's own language when the community has translated the app into it, and a newer app version when there is one.
  */
 @Composable

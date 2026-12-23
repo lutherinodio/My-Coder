@@ -41,7 +41,7 @@ import ai.antigem.data.homescreen.HomePrefs
 import ai.antigem.theme.ThemeManager
 
 /**
- * The widgets' colors: the AntiGem theme's light and dark side (following the phone, or the app's fixed light / dark
+ * The widgets' colors: the My Coder theme's light and dark side (following the phone, or the app's fixed light / dark
  * mode), or the wallpaper's colors (Material You, Android 12+). Re-read whenever [HomeWidgets.version] changes.
  */
 @Composable

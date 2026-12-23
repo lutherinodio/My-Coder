@@ -545,7 +545,7 @@ private fun SheetGroupChatRow(ch: TeamChat, version: Long, onClick: () -> Unit) 
                 val preview = last?.let { l ->
                     val who = when (l.speaker) {
                         "user" -> "You"
-                        "core" -> "AntiGem"
+                        "core" -> "My Coder"
                         else -> TeamCore.member(l.speaker)?.name ?: ""
                     }
                     "$who: ${l.text}"

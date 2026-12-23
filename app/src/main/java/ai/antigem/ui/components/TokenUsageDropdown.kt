@@ -1,5 +1,5 @@
 // Adapted from Mangi-11/Eta 0fbbd4b, ChatStatsPopover.kt, 2026-12-16, GPL-3.0.
-// AntiGem reports per-reply counts and provider details, including individual calls.
+// My Coder reports per-reply counts and provider details, including individual calls.
 package ai.antigem.ui.components
 
 import ai.antigem.data.preferences.ReplyCostSetting

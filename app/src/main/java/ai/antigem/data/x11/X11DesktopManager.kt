@@ -39,13 +39,13 @@ import ai.antigem.i18n.L
  * Settings → X11 Desktop: sets up Termux:X11 (the app that shows the desktop, its companion
  * termux package with the `termux-x11` command, and a desktop such as XFCE) and starts/stops it.
  *
- * It uses AntiGem's own Termux:X11 build (github.com/antigem/termux-x11), package ai.antigem.x11, signed
- * with AntiGem's key. That app joins AntiGem's UID (sharedUserId ai.antigem) and process, so Android keeps the
+ * It uses My Coder's own Termux:X11 build (github.com/antigem/termux-x11), package ai.antigem.x11, signed
+ * with My Coder's key. That app joins My Coder's UID (sharedUserId ai.antigem) and process, so Android keeps the
  * desktop at full speed while it is on screen. Its companion package is antigem-termux-x11 from the same
  * release; the official termux-x11-nightly's loader only starts the official Termux:X11, so it is replaced when
  * found. The fork keeps its Java names (com.termux.x11.*): its intent actions below are those.
  *
- * In AntiGem's Ubuntu chroot (when it is the phone's runtime) the desktop and its programs come from Ubuntu (apt) and
+ * In My Coder's Ubuntu chroot (when it is the phone's runtime) the desktop and its programs come from Ubuntu (apt) and
  * run in the chroot as its user, while the X server stays outside: the app starts it itself (app_process with the
  * Termux:X11 APK, as the app's own user, so no companion package and no Termux environment are needed), with its socket
  * in the app's storage, bind-mounted onto the chroot's /tmp/.X11-unix (chrootctl x11-bind), and the keyboard files
@@ -55,7 +55,7 @@ object X11DesktopManager {
     private const val TAG = "X11Desktop"
     private const val PREFS = "x11_desktop"
 
-    /** AntiGem's Termux:X11: this app's package name + ".x11". */
+    /** My Coder's Termux:X11: this app's package name + ".x11". */
     const val X11_PACKAGE = "${BuildConfig.APPLICATION_ID}.x11"
     const val COMPANION_ANTIGEM = "antigem-termux-x11"
     const val COMPANION_OFFICIAL = "termux-x11-nightly"
@@ -111,9 +111,9 @@ object X11DesktopManager {
 
     data class AppInfo(
         val versionName: String?,
-        /** Shares AntiGem's UID (and so its process): AntiGem's own build on the Shared UID build. */
+        /** Shares My Coder's UID (and so its process): My Coder's own build on the Shared UID build. */
         val sameProcess: Boolean,
-        /** Signed with AntiGem's key (AntiGem's build); otherwise the official one. */
+        /** Signed with My Coder's key (My Coder's build); otherwise the official one. */
         val antigemBuild: Boolean
     )
 
@@ -140,10 +140,10 @@ object X11DesktopManager {
         val message: String? = null,
         val isError: Boolean = false
     ) {
-        /** The companion package whose loader starts AntiGem's Termux:X11. */
+        /** The companion package whose loader starts My Coder's Termux:X11. */
         val neededCompanion: String get() = COMPANION_ANTIGEM
 
-        /** Only AntiGem's Termux:X11, sharing AntiGem's UID, runs inside AntiGem. */
+        /** Only My Coder's Termux:X11, sharing My Coder's UID, runs inside My Coder. */
         val appOk: Boolean get() = app?.sameProcess == true
         /** The chroot needs no companion: the app starts the X server itself. */
         val companionOk: Boolean get() = chroot || companion == neededCompanion
@@ -206,7 +206,7 @@ object X11DesktopManager {
 
     // ---------------- the Ubuntu chroot ----------------
 
-    /** The chroot the desktop runs in, or null (AntiGem's environment, or server mode). */
+    /** The chroot the desktop runs in, or null (My Coder's environment, or server mode). */
     private val chroot: ChrootInstall? get() = ChrootSetup.install()
 
     private val x11Dir get() = File(appContext.filesDir, "x11")
@@ -337,7 +337,7 @@ object X11DesktopManager {
 
     /**
      * The X server's processes. `termux-x11` starts it with app_process --nice-name="termux-x11 ai.antigem.x11 …",
-     * and it runs under AntiGem's UID (it is a child of the terminal), so /proc shows it to us.
+     * and it runs under My Coder's UID (it is a child of the terminal), so /proc shows it to us.
      */
     private fun xServerPids(): List<Int> = File("/proc").listFiles().orEmpty().mapNotNull { dir ->
         val pid = dir.name.toIntOrNull() ?: return@mapNotNull null
@@ -348,7 +348,7 @@ object X11DesktopManager {
 
     // ---------------- step 1: the Termux:X11 app ----------------
 
-    /** Downloads AntiGem's Termux:X11 build and opens the system installer. */
+    /** Downloads My Coder's Termux:X11 build and opens the system installer. */
     fun installApp() = runTask(Task.APP) {
         val url = FORK_APK_URL
         appendLog(L.x11.desktopManager.downloadingAntigemsTermuxX11Build)
@@ -366,7 +366,7 @@ object X11DesktopManager {
         }
     }
 
-    /** Opens the system uninstall dialog for Termux:X11 (needed to switch between the official and AntiGem builds). */
+    /** Opens the system uninstall dialog for Termux:X11 (needed to switch between the official and My Coder builds). */
     fun uninstallApp(context: Context) {
         runCatching {
             context.startActivity(
@@ -772,7 +772,7 @@ object X11DesktopManager {
     private fun appendLog(line: String) =
         _state.update { it.copy(log = (it.log + line).takeLast(400)) }
 
-    private fun userAgent() = "AntiGem/${BuildConfig.VERSION_NAME}"
+    private fun userAgent() = "My Coder/${BuildConfig.VERSION_NAME}"
 
     /** The companion .deb of the fork's latest release (its file name carries the version). */
     private suspend fun latestForkDebUrl(): String = withContext(Dispatchers.IO) {

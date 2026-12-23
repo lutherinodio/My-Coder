@@ -116,7 +116,7 @@ object AgyVoicePreferences {
         sp?.edit()?.putBoolean("picked", true)?.apply()
     }
 
-    /** The floating call window over other apps while a call runs and AntiGem is not on screen (off by default). */
+    /** The floating call window over other apps while a call runs and My Coder is not on screen (off by default). */
     private val _bubble = MutableStateFlow(false)
     val bubble: StateFlow<Boolean> = _bubble.asStateFlow()
 

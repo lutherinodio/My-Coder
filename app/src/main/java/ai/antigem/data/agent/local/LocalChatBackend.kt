@@ -545,7 +545,7 @@ class LocalChatBackend(
         val input = if (last == null) visible else AntiGemGuide.question(last.content)?.let { question ->
             // Only enrich this inference. The user's original text stays editable and compactable.
             val guide = AntiGemGuide.local(application, question, model.context.coerceIn(600, 2600))
-            visible.dropLast(1) + last.copy(content = "Active AntiGem agent: On-device.\n$guide\n\n$question")
+            visible.dropLast(1) + last.copy(content = "Active My Coder agent: On-device.\n$guide\n\n$question")
         } ?: visible
         val req = LocalLlmEngine.Request(
             model = model,

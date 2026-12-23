@@ -436,7 +436,7 @@ fun AppInfoSheet(app: MiniApp, onDismiss: () -> Unit, onClearData: () -> Unit) {
                 }
             }
 
-            // AntiGem tools (MCP): whether each call needs the user's OK first
+            // My Coder tools (MCP): whether each call needs the user's OK first
             val mcpServers = remember(app) { MiniAppMcpAccess.servers(app) }
             if (mcpServers.isNotEmpty()) {
                 Text(L.miniapps.miniAppUi.antigemTools, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

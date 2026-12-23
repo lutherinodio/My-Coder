@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * What a mini app may do with AntiGem's MCP servers (AntiGem.mcp). The manifest asks for a whole server, only its
+ * What a mini app may do with My Coder's MCP servers (AntiGem.mcp). The manifest asks for a whole server, only its
  * read-only tools, or a list of tools; each tool is then its own permission the user can switch off (like storage
  * folders). Servers that can control the phone (terminal, Android, browser) need the typed confirmation and, by default,
  * the user's OK before every call. A few servers are never reachable from a mini app at all.
@@ -18,7 +18,7 @@ object MiniAppMcpAccess {
 
     /**
      * Servers that run commands, drive the phone or read what's in the browser. Every plugin server (extension_<id>)
-     * too: plugins run with AntiGem's full access (browser tabs, cookies, files), whatever their id says.
+     * too: plugins run with My Coder's full access (browser tabs, cookies, files), whatever their id says.
      */
     fun isSensitive(server: String): Boolean = server == "terminal_mcp" || server == "android_automation_mcp" || server == "browser_mcp" ||
         server == "google_flow_mcp" || server.startsWith("extension_") ||

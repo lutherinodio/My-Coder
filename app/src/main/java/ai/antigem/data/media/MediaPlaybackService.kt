@@ -18,7 +18,7 @@ import androidx.core.content.IntentCompat
 
 /**
  * Lightweight mediaPlayback foreground service that keeps browser and YouTube WebView audio alive
- * when AntiGem is minimized or the screen is turned off/locked.
+ * when My Coder is minimized or the screen is turned off/locked.
  *
  * Holds a partial WakeLock & WifiLock only while media is playing (or briefly during track transitions
  * / notification resume), and releases them while paused to avoid draining battery while keeping the

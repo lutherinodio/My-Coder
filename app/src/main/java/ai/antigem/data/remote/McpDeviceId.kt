@@ -31,7 +31,7 @@ internal object McpDeviceId {
     fun <T> withCurrentHeader(headers: Map<String, T>, currentId: T): Map<String, T> =
         headers.filterKeys { !isHeader(it) } + (HEADER to currentId)
 
-    /** If the editor filled the device ID, keep it only when saving to an AntiGem endpoint. */
+    /** If the editor filled the device ID, keep it only when saving to an My Coder endpoint. */
     fun editedHeaders(url: String, headers: Map<String, String>, currentId: String): Map<String, String> =
         if (isAppEndpoint(url)) withCurrentHeader(headers, currentId) else headers.filterKeys { !isHeader(it) }
 }

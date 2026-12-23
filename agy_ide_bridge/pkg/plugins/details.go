@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// RepoDetails is what the app shows before a repository plugin is installed or updated (Settings → Custom AntiGem
+// RepoDetails is what the app shows before a repository plugin is installed or updated (Settings → Custom My Coder
 // Plugins → Repositories → View / Install): who made it, where it comes from, and what its manifest asks for.
 // A community plugin's manifest is read from its author's repository at the reviewed commit and must match the
 // listed SHA-256, so the screen shows exactly what an install would place.

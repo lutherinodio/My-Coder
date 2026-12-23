@@ -7,7 +7,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 
 /**
- * Where donations go (Settings → Donate), and when the one-time "Is AntiGem being good to you?" ask may show.
+ * Where donations go (Settings → Donate), and when the one-time "Is My Coder being good to you?" ask may show.
  *
  * The ask comes after an agent reply finishes, never at start-up: not before [WAIT_MS] after the app first got here
  * (a fresh install and an update alike) and not before replies finished on [MIN_DAYS_USED] different days. "Maybe

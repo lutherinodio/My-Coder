@@ -6689,7 +6689,7 @@
     "settings.chrootBuild.downloadedConfirmTheUpdateInAndroids": "Downloaded. Confirm the update in Android's installer: My Coder restarts as the chroot build.",
     "settings.chrootBuild.downloadedAllowAntigemToInstallApps": "Downloaded. Allow My Coder to install apps (Android opened that setting), then come back and tap Install.",
     "settings.chrootBuild.downloadAndInstallTheChrootBuild": "Download and install the chroot build",
-    "settings.chrootBuild.openTheReleasesPageAntigemV": "Open the releases page (My Coder-v…-chroot.apk)",
+    "settings.chrootBuild.openTheReleasesPageAntigemV": "Open the releases page (AntiGem-v…-chroot.apk)",
     "settings.chrootBuild.theDownloadFailedValue": "The download failed: {value}",
     "settings.chrootBuild.networkError": "network error",
     "settings.chrootFoldersEditor.thatFolderIsNotOnThe": "That folder is not on the phone's storage: type its path instead (root can share any folder).",

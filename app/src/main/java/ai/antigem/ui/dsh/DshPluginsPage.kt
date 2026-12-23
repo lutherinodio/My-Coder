@@ -88,7 +88,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import ai.antigem.ui.components.mergedIntoRow
 
-// Settings → DeepSeek Harness → Plugins. dsh's own plugin manager (pnpm installs into AntiGem's dsh profile, bundle and
+// Settings → DeepSeek Harness → Plugins. dsh's own plugin manager (pnpm installs into My Coder's dsh profile, bundle and
 // plugin switches) through the bridge's /api/dsh/plugins routes. There is no hot reload: a change applies when dsh
 // restarts, which the bridge does on dsh's next idle use (or at once with "Restart now"). Result shapes: dsh's
 // @deepseek-ai/dsh-plugin-manager types (BundleInfo, PluginInfo, ChangeResult, PluginSpecInspection, PluginVersionList,
@@ -224,7 +224,7 @@ private fun dpUiLanguage(): String =
     LanguageManager.currentId.removePrefix(LanguageManager.REPO_PREFIX).substringBefore('-').substringBefore('_').lowercase()
 
 private fun dpParseList(answer: DshPluginsAnswer, lang: String): DpList {
-    // AntiGem's own bundles (managed) and dsh's other app surfaces (unsupported) are not the user's to switch
+    // My Coder's own bundles (managed) and dsh's other app surfaces (unsupported) are not the user's to switch
     val hidden = (answer.raw.a("managed").dpStrings() + answer.raw.a("unsupported").dpStrings()).toSet()
     val res = answer.result.obj()
     val plugins = res.a("plugins").orEmpty().mapNotNull { e ->

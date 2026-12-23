@@ -300,7 +300,7 @@ internal fun NetcapSettingsScreen(cardBg: Color, cardBorder: BorderStroke) {
                     Text(if (mode == NetcapRootCapture.Mode.ROOT) S.modeRootHint else T.vpnNote, fontSize = 12.sp, color = dim)
                     if (st.capturing) Text(S.modeLocked, fontSize = 12.sp, color = dim)
                     modeError?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
-                    // rules a root capture left behind (AntiGem and its watchdog were both killed): the user clears them
+                    // rules a root capture left behind (My Coder and its watchdog were both killed): the user clears them
                     val clear by NetcapRootCapture.clear.collectAsState()
                     val leftover = remember(resumed, clear, st.capturing) { NetcapRootCapture.mayBeLeft(context) }
                     if (leftover && !clear.running) {

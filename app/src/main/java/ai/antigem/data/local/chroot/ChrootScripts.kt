@@ -12,7 +12,7 @@ object ChrootScripts {
     /**
      * Android's network groups (paranoid networking: only members of aid_inet may open sockets), Android's usb group
      * (its /dev/bus/usb devices are root:usb 0660: fastboot, adb and other USB OTG tools work without sudo), apt
-     * without its sandbox user, and the user [user] with AntiGem's uid [uid] (moved there when it exists with another
+     * without its sandbox user, and the user [user] with My Coder's uid [uid] (moved there when it exists with another
      * uid), in sudo and those groups.
      */
     fun userScript(user: String, uid: Int, password: String, sudoNoPassword: Boolean, keepSudoers: Boolean): String = """

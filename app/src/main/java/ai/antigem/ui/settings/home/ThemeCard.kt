@@ -1,5 +1,5 @@
 // Theme preview approach adapted from Mangi-11/Eta 0fbbd4b,
-// screens/settings/AppearanceSettingsScreen.kt (GPL-3.0). Original AntiGem landscape.
+// screens/settings/AppearanceSettingsScreen.kt (GPL-3.0). Original My Coder landscape.
 package ai.antigem.ui.settings.home
 
 import ai.antigem.i18n.L

@@ -36,9 +36,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Tells the user when a chat needs them or has finished, from [AttentionHub]:
- * - AntiGem in front, that chat on screen: nothing (they see it);
- * - AntiGem in front, another chat: a small banner at the top ([banner], drawn by AttentionBanner);
- * - AntiGem in the background or the screen off: a notification, one per chat, updated in place and removed once it
+ * - My Coder in front, that chat on screen: nothing (they see it);
+ * - My Coder in front, another chat: a small banner at the top ([banner], drawn by AttentionBanner);
+ * - My Coder in the background or the screen off: a notification, one per chat, updated in place and removed once it
  *   is answered anywhere (in the app, on the computer, from the notification).
  * Approvals get Approve / Deny and simple questions their options right in the notification (on Android 12+ they ask
  * to unlock first); finished chats get Reply. Jarvis' own chats and tasks are left to Jarvis.
@@ -88,7 +88,7 @@ object AgentNotifier {
     val notifyFinished: StateFlow<Boolean> = _finished.asStateFlow()
 
     private val _bannerOn = MutableStateFlow(true)
-    /** While AntiGem is in front: a banner for other chats. */
+    /** While My Coder is in front: a banner for other chats. */
     val inAppBanner: StateFlow<Boolean> = _bannerOn.asStateFlow()
 
     fun setNotifyNeedsYou(on: Boolean) {

@@ -80,7 +80,7 @@ object ThemeTokens {
         Token("inverse_primary", "accent", L.theme.appTheme.accentOnInverseSurface)
     )
 
-    /** AntiGem's own colors (cards, chat, code, status). */
+    /** My Coder's own colors (cards, chat, code, status). */
     val app = listOf(
         Token("card", "surface", L.theme.appTheme.cardsAndPanelsSettingsCardsPickers),
         Token("text_secondary", "text", L.theme.appTheme.secondaryTextInAntigemsOwnScreens),
@@ -322,7 +322,7 @@ object ThemeTokens {
 object BuiltInThemes {
     const val LIGHT_DEFAULT = "antigem_light"
     const val DARK_DEFAULT = "discord"
-    /** The original AntiGem dark look (no longer the default; the id stays so a saved choice still finds it). */
+    /** The original My Coder dark look (no longer the default; the id stays so a saved choice still finds it). */
     private const val ANTIGEM_DARK = "antigem_dark"
 
     /** How many themes at the top of each side's list are marked as recommended (the first is the default). */
@@ -331,7 +331,7 @@ object BuiltInThemes {
     private val oneDarkSyntax = listOf(0xFFC678DD, 0xFFE5C07B, 0xFF98C379, 0xFFD19A66, 0xFF7F848E, 0xFF61AFEF, 0xFFE5C07B, 0xFFABB2BF)
     private val syntaxKeys = listOf("syntax_keyword", "syntax_type", "syntax_string", "syntax_number", "syntax_comment", "syntax_function", "syntax_annotation", "syntax_punctuation")
 
-    /** The original AntiGem look, exactly as before themes existed (other Material slots stay at Material's defaults). */
+    /** The original My Coder look, exactly as before themes existed (other Material slots stay at Material's defaults). */
     private fun antigem(dark: Boolean) = AppTheme(
         id = if (dark) ANTIGEM_DARK else LIGHT_DEFAULT,
         name = if (dark) L.theme.appTheme.amberNight else L.theme.appTheme.porcelain,

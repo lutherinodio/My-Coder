@@ -178,7 +178,7 @@ private fun ChatRow(ch: TeamChat, version: Long, muted: Boolean, onClick: () -> 
         Column(Modifier.weight(1f)) {
             Text(ch.title + when (ch.kind) { ChatKind.TEAM -> L.teams.homeLists.teamChat2; ChatKind.SIDE -> ""; else -> " · " + L.teams.drawer.groupLabel },
                 style = ChatType.history, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val who = last?.let { l -> when (l.speaker) { "user" -> "You"; "core" -> "AntiGem"; else -> TeamCore.member(l.speaker)?.name ?: "" } }
+            val who = last?.let { l -> when (l.speaker) { "user" -> "You"; "core" -> "My Coder"; else -> TeamCore.member(l.speaker)?.name ?: "" } }
             Text(last?.let { "$who: ${it.text}" } ?: L.teams.homeLists.noMessagesYet, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

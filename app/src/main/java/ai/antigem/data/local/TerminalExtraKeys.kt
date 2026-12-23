@@ -23,7 +23,7 @@ data class ExtraKeySpec(
  * rows of keys, each a string or `{key: …, popup: …, display: …, macro: …}`.
  */
 object TerminalExtraKeys {
-    /** AntiGem's bar: Termux's two rows (with a plain "-"). */
+    /** My Coder's bar: Termux's two rows (with a plain "-"). */
     const val DEFAULT = """[["ESC","/","-","HOME","UP","END","PGUP"],["TAB","CTRL","ALT","LEFT","DOWN","RIGHT","PGDN"]]"""
 
     /** Hold-to-repeat keys (plus one-character text keys). */
@@ -157,7 +157,7 @@ object TerminalExtraKeys {
      */
     val SHORTCUT_ACTIONS = listOf("create", "next", "previous", "rename", "drawer")
 
-    /** AntiGem's shortcuts so far: CTRL+T a new session, CTRL+1 / CTRL+2 the previous / next one. */
+    /** My Coder's shortcuts so far: CTRL+T a new session, CTRL+1 / CTRL+2 the previous / next one. */
     val DEFAULT_SHORTCUTS = mapOf("create" to "t", "next" to "2", "previous" to "1", "rename" to "", "drawer" to "")
 
     private val TERMUX_SHORTCUT_NAMES = mapOf(

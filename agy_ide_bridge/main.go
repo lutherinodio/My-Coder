@@ -77,7 +77,7 @@ Flags:
   --no-telemetry            Block AGY hub Clearcut uploads through an authenticated loopback proxy
   --agy-data-dir <name>     agy history folder under ~/.gemini (default antigravity-cli; antigravity, antigravity-ide)
   --native-host [--socket <path>]
-                            Chrome native messaging host of the AntiGem browser extension (started by Chrome)
+                            Chrome native messaging host of the My Coder browser extension (started by Chrome)
   -d, --dir <path>          Custom workspace directory
   --link-console STATE KEYS PROFILE  Offline Linux enrollment console (private terminal only)
   --link-admin STATE PROFILE         Live Linux operator console (private terminal only)
@@ -602,7 +602,7 @@ func run(options devicelink.Options, args []string) int {
 	// Agent memory: memory files and chat history the agents read (~/.antigem/memory), shared by every agent
 	mux.Handle("/api/memory/", memory.NewManager(cfg.HomeDir))
 
-	// Custom AntiGem plugins on disk: list, install (ZIP or GitHub repository), update, remove, export
+	// Custom My Coder plugins on disk: list, install (ZIP or GitHub repository), update, remove, export
 	pluginMgr := plugins.NewManager(cfg.HomeDir)
 	mux.Handle("/api/custom-plugins/", pluginMgr)
 

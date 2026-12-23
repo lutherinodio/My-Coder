@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * Asks the user on screen before an agent, Jarvis or a mini app does something only the user should decide (looser
  * approval modes, the AI reply language…). [ask] waits for a tap on [ai.antigem.ui.components.UserConfirmHost] (shown
- * over the app and over mini apps); nothing answered in time counts as "no". When no AntiGem screen is in front, a
+ * over the app and over mini apps); nothing answered in time counts as "no". When no My Coder screen is in front, a
  * notification opens the app, where the question waits.
  */
 object UserConfirm {

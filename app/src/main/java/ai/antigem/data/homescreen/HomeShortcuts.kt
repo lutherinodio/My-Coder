@@ -71,7 +71,7 @@ object HomeShortcuts {
     fun scriptShortcutId(script: HomeScripts.Script): String =
         SCRIPT_PREFIX + (if (script.chroot) "chroot:" else "") + script.path
 
-    /** The icon picked in AntiGem's icon dialog, else ~/.shortcuts/icons/<name>.png, else the terminal / task glyph. */
+    /** The icon picked in My Coder's icon dialog, else ~/.shortcuts/icons/<name>.png, else the terminal / task glyph. */
     private suspend fun scriptIcon(context: Context, script: HomeScripts.Script, withPicked: Boolean = true): IconCompat {
         if (withPicked) ShortcutIcons.icon(context, scriptShortcutId(script))?.let { return it }
         val custom = HomeScripts.icon(context, script)
@@ -84,7 +84,7 @@ object HomeShortcuts {
 
     suspend fun scriptInfo(context: Context, script: HomeScripts.Script, rank: Int? = null): ShortcutInfoCompat {
         val icon = scriptIcon(context, script)
-        // the old id for AntiGem's own scripts: shortcuts pinned before keep theirs
+        // the old id for My Coder's own scripts: shortcuts pinned before keep theirs
         return ShortcutInfoCompat.Builder(context, scriptShortcutId(script))
             .setShortLabel(script.name.substringBeforeLast('.').ifBlank { script.name }.take(24))
             .setLongLabel(script.label.take(40))

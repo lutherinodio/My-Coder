@@ -11,7 +11,7 @@ import ai.antigem.i18n.L
 
 /**
  * The "Jarvis" Quick Settings tile: one tap talks to Jarvis from anywhere. While hands-free mode runs it starts
- * listening right away; while AntiGem runs in the background it listens without opening the app
+ * listening right away; while My Coder runs in the background it listens without opening the app
  * ([JarvisTalkActivity]); otherwise it opens the app and starts listening there. On the lock screen the phone is
  * unlocked first.
  */
@@ -39,7 +39,7 @@ class JarvisTileService : TileService() {
             return
         }
         if (JarvisController.isAttached && JarvisPreferences.enabled.value && JarvisPreferences.voiceAssistant.value) {
-            // AntiGem is running: an invisible screen starts Jarvis' microphone and closes, the app stays in the back
+            // My Coder is running: an invisible screen starts Jarvis' microphone and closes, the app stays in the back
             val talk = Intent(this, JarvisTalkActivity::class.java).setAction(JarvisLauncher.ACTION_TALK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (isLocked) unlockAndRun { open(talk, 76) } else open(talk, 76)
             return

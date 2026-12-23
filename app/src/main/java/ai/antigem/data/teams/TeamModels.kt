@@ -120,7 +120,7 @@ data class CompanySettings(
     val quiet: QuietHours = QuietHours(),
     /** Routines run at all (docs/teams/04-tasks.md § Recurring). Only routines the user added or accepted exist. */
     val routinesOn: Boolean = true,
-    /** A run missed while AntiGem was closed: false = skip it; true = run the newest once when AntiGem is running again (≤ 12 h late). */
+    /** A run missed while My Coder was closed: false = skip it; true = run the newest once when My Coder is running again (≤ 12 h late). */
     val catchUpMissed: Boolean = false,
     /** One notification at a time of day with what happened since the last one (off unless the user turns it on). */
     val morning: MorningSummary = MorningSummary(),

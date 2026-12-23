@@ -271,7 +271,7 @@ open class MiniAppActivity : SafeComponentActivity(), MiniAppHost {
 
     override fun onRendererGone(p: MiniAppPage) {
         if (p !== page) return
-        // a renderer crash must not take AntiGem down: start this page again
+        // a renderer crash must not take My Coder down: start this page again
         startActivity(Intent(intent))
         finish()
     }
@@ -302,7 +302,7 @@ open class MiniAppActivity : SafeComponentActivity(), MiniAppHost {
         return MiniAppPermissions.state(this, app, name)
     }
 
-    /** AntiGem's own file explorer, to pick a folder on this phone; the real (canonical) folder, or null. */
+    /** My Coder's own file explorer, to pick a folder on this phone; the real (canonical) folder, or null. */
     override suspend fun pickFolder(title: String): java.io.File? {
         val d = CompletableDeferred<Pair<String, ai.antigem.data.files.ExplorerSide>?>()
         folderPick = d to title

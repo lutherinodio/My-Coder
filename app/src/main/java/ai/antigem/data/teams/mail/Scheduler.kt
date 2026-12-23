@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * The mailbox scheduler (docs/teams/02-runtime.md § The scheduler): members with letters, not busy, not paused, able to
  * work, at most "members working at once" together; all letters of one member for the same place go into one turn.
- * Letters stay in teams.db until their turn ran. Letters left from before AntiGem closed (a killed app, a cut turn) are
+ * Letters stay in teams.db until their turn ran. Letters left from before My Coder closed (a killed app, a cut turn) are
  * **held**: nothing runs by itself after a restart; the user sees them and picks Continue or Drop.
  */
 object Scheduler {
@@ -30,14 +30,14 @@ object Scheduler {
     private val runningChat = ConcurrentHashMap<String, String>()
     @Volatile
     private var started = false
-    /** When this AntiGem process started Teams: letters older than this are held until the user decides. */
+    /** When this My Coder process started Teams: letters older than this are held until the user decides. */
     @Volatile
     var startedAt = System.currentTimeMillis()
         private set
     @Volatile
     private var released = false
 
-    /** What waits from before AntiGem closed: one line per member and place ("Raj · Core", "Lin · task #9"). */
+    /** What waits from before My Coder closed: one line per member and place ("Raj · Core", "Lin · task #9"). */
     data class Held(val count: Int, val places: List<String>)
     private val _held = kotlinx.coroutines.flow.MutableStateFlow(Held(0, emptyList()))
     val held: kotlinx.coroutines.flow.StateFlow<Held> = _held
@@ -82,14 +82,14 @@ object Scheduler {
 
     private fun isHeld(l: Letter) = !released && l.createdAt < startedAt
 
-    /** The user: Continue the work that waited from before AntiGem closed (each turn is told it may have been cut). */
+    /** The user: Continue the work that waited from before My Coder closed (each turn is told it may have been cut). */
     fun continueHeld() {
         c.db.pendingLetters().filter { isHeld(it) }.forEach { l ->
-            c.db.updateLetterText(l.id, "(AntiGem was closed while this waited or ran: check what is already done before redoing anything.) " + l.text)
+            c.db.updateLetterText(l.id, "(My Coder was closed while this waited or ran: check what is already done before redoing anything.) " + l.text)
         }
         released = true
         _held.value = Held(0, emptyList())
-        c.db.addActivity("resume", "You continued the work that waited from before AntiGem closed")
+        c.db.addActivity("resume", "You continued the work that waited from before My Coder closed")
         c.bump()
         kick()
     }
@@ -99,10 +99,10 @@ object Scheduler {
         val list = c.db.pendingLetters().filter { isHeld(it) }
         c.db.markDelivered(list.map { it.id })
         list.mapNotNull { l -> l.taskId?.let { c.db.task(it)?.rootId } }.distinct()
-            .forEach { ai.antigem.data.teams.tasks.TaskEngine.dropTreeQuietly(it, "dropped: AntiGem closed while it waited") }
+            .forEach { ai.antigem.data.teams.tasks.TaskEngine.dropTreeQuietly(it, "dropped: My Coder closed while it waited") }
         released = true
         _held.value = Held(0, emptyList())
-        c.db.addActivity("resume", "You dropped ${list.size} things that waited from before AntiGem closed")
+        c.db.addActivity("resume", "You dropped ${list.size} things that waited from before My Coder closed")
         c.bump()
     }
 

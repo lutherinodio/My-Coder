@@ -96,7 +96,7 @@ enum class NetHostKind { MAIN, INTERCEPTOR }
 
 /** The Interceptor window: shrinks itself into Android's picture-in-picture window. */
 interface NetPipHost {
-    /** False when the phone or the user doesn't allow picture-in-picture for AntiGem. */
+    /** False when the phone or the user doesn't allow picture-in-picture for My Coder. */
     fun enterPip(): Boolean
 }
 
@@ -231,7 +231,7 @@ object NetFloating : LifecycleOwner, SavedStateRegistryOwner {
                     if (!visible) leftApp = true
                     else if (leftApp) { leftApp = false; forced.value = false }
                     if (capturing && wanted && !visible && !hiddenByUser) show() else hide()
-                    // a breakpoint's notification: only while no AntiGem window shows the page (on a change of that only,
+                    // a breakpoint's notification: only while no My Coder window shows the page (on a change of that only,
                     // not on every count update)
                     if (visible != lastVisible) {
                         lastVisible = visible
@@ -268,7 +268,7 @@ object NetFloating : LifecycleOwner, SavedStateRegistryOwner {
 
     fun canOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
 
-    /** Android's own small window: the phone has it and the user hasn't turned it off for AntiGem. */
+    /** Android's own small window: the phone has it and the user hasn't turned it off for My Coder. */
     fun pipAllowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 26) return false
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false
@@ -280,7 +280,7 @@ object NetFloating : LifecycleOwner, SavedStateRegistryOwner {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** The phone's "Display over other apps" page for AntiGem. */
+    /** The phone's "Display over other apps" page for My Coder. */
     fun openOverlaySettings(context: Context) {
         runCatching {
             context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))

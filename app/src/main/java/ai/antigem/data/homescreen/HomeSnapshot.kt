@@ -59,7 +59,7 @@ data class HomeData(
     /** The new-chat default (AgentKind name). */
     val defaultAgent: String? = null,
     val savedAt: Long = 0L,
-    /** The app has written this at least once (false: the widgets ask to open AntiGem once). */
+    /** The app has written this at least once (false: the widgets ask to open My Coder once). */
     val loaded: Boolean = false
 ) {
     val enabledAgents: List<AgentKind> get() = agents.mapNotNull { a -> AgentKind.entries.firstOrNull { it.name == a } }
@@ -68,7 +68,7 @@ data class HomeData(
 /**
  * The chats the home screen shows, saved by the app whenever its chat list changes: the widgets and the app icon's
  * menu only read this, so they work while the server is down or the app is not running (then they show the last
- * saved list; it updates live while AntiGem runs, in the background too).
+ * saved list; it updates live while My Coder runs, in the background too).
  *
  * Kept: the newest chats and every pinned chat. Subagent, read-only and archived chats are left out.
  */

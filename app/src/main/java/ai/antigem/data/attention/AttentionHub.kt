@@ -93,7 +93,7 @@ object AttentionHub {
     val chats: StateFlow<Map<String, ChatState>> = _chats.asStateFlow()
 
     private val _appVisible = MutableStateFlow(false)
-    /** An AntiGem screen is in front. */
+    /** An My Coder screen is in front. */
     val appVisible: StateFlow<Boolean> = _appVisible.asStateFlow()
 
     fun setAppVisible(visible: Boolean) {
@@ -303,11 +303,11 @@ object AttentionHub {
 
     /** Sends [text] to the chat as the user's next message (the chat need not be open). */
     suspend fun reply(chatId: String, text: String): Result<Unit> {
-        if (!ai.antigem.data.jarvis.JarvisController.isAttached) return Result.failure(IllegalStateException("Open AntiGem first."))
+        if (!ai.antigem.data.jarvis.JarvisController.isAttached) return Result.failure(IllegalStateException("Open My Coder first."))
         return ai.antigem.data.jarvis.JarvisDriver.send(chatId, text)
     }
 
-    /** Opens the chat in AntiGem (the app is in front). */
+    /** Opens the chat in My Coder (the app is in front). */
     fun openInApp(chatId: String, agent: AgentKind) {
         val vm = ai.antigem.ui.chat.ChatViewModelHolder.peek() ?: return
         vm.requestViewMode("CHAT")

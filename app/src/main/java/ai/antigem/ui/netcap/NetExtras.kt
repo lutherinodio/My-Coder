@@ -51,9 +51,9 @@ import java.io.File
 // Save to Downloads, copy as cURL / Python
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Files saved from the Network page go to Download/AntiGem/Network (MediaStore on Android 10+, no permission). */
+/** Files saved from the Network page go to Download/My Coder/Network (MediaStore on Android 10+, no permission). */
 internal object NetDownloads {
-    private const val SUB = "AntiGem/Network"
+    private const val SUB = "My Coder/Network"
 
     /** Where a saved file is, as a path other apps and terminals can open. */
     fun absolutePath(name: String): String =
@@ -96,7 +96,7 @@ internal object NetDownloads {
 internal suspend fun saveFlowPart(context: Context, flowId: Long, what: String, session: String = ""): String {
     val r = NetcapApi.post("/v1/ui/save", JSONObject().put("session", session).put("id", flowId.toString()).put("what", what))
     val name = NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "f$flowId-$what" }, r.optString("mime"))
-    return "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Network/$name"
+    return "${Environment.DIRECTORY_DOWNLOADS}/My Coder/Network/$name"
 }
 
 /** The request as a command: cURL or Python, every header and the body as the app sent it. */
@@ -121,7 +121,7 @@ internal suspend fun saveFlowCode(context: Context, flowId: Long, lang: String, 
     }
     val name = if (lang == "python") "f$flowId-request.py" else "f$flowId-request.sh"
     val text = if (lang == "python") code + "\n" else "#!/bin/sh\n" + code + "\n"
-    return "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Network/" + NetDownloads.writeText(context, name, text, if (lang == "python") "text/x-python" else "application/x-sh")
+    return "${Environment.DIRECTORY_DOWNLOADS}/My Coder/Network/" + NetDownloads.writeText(context, name, text, if (lang == "python") "text/x-python" else "application/x-sh")
 }
 
 /** "Save to Downloads": which part of the request. */

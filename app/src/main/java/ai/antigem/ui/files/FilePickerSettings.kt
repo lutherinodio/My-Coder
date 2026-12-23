@@ -53,7 +53,7 @@ import ai.antigem.ui.components.mergedIntoRow
 import ai.antigem.ui.components.toggleRowSemantics
 
 /**
- * Settings → Files in other apps: AntiGem's home and the Ubuntu chroot's home in Android's file picker
+ * Settings → Files in other apps: My Coder's home and the Ubuntu chroot's home in Android's file picker
  * (see [AntiGemDocumentsProvider]).
  */
 @Composable

@@ -75,7 +75,7 @@ object NetcapRootCapture {
     }
 
     /**
-     * The chosen packages by uid. Refuses AntiGem itself and Android's system uids (below 10000: root, system, phone…),
+     * The chosen packages by uid. Refuses My Coder itself and Android's system uids (below 10000: root, system, phone…),
      * whose traffic is too risky to redirect; VPN mode still takes those.
      */
     fun groups(c: Context, apps: List<String>): List<Group> {
@@ -84,7 +84,7 @@ object NetcapRootCapture {
         val byUid = LinkedHashMap<Int, MutableList<String>>()
         for (pkg in apps) {
             val uid = runCatching { pm.getApplicationInfo(pkg, 0).uid }.getOrElse { throw IOException("not installed: $pkg") }
-            if (uid == self) throw IOException("AntiGem can't capture its own traffic")
+            if (uid == self) throw IOException("My Coder can't capture its own traffic")
             if (uid % 100_000 < android.os.Process.FIRST_APPLICATION_UID) {
                 throw IOException("$pkg runs as one of Android's system users (uid $uid): root mode doesn't redirect " +
                     "system traffic. Use VPN mode for it (Settings → Network Interceptor → Capture method).")
@@ -305,10 +305,10 @@ object NetcapRootCapture {
             SELF=$self
             START=§(sed 's/^.*) //' /proc/§PID/stat 2>/dev/null | cut -d' ' -f20)
             [ -n "§START" ] || fail "the engine (pid §PID) is not running"
-            [ "§(stat -c %u /proc/§PID)" = "§SELF" ] || fail "pid §PID is not AntiGem's engine"
+            [ "§(stat -c %u /proc/§PID)" = "§SELF" ] || fail "pid §PID is not My Coder's engine"
             if ip6tables -w -t nat -S OUTPUT >/dev/null 2>&1; then V6NAT=1; else V6NAT=0; fi
             echo "Adding the rules (chain §CH)"
-            # loopback and the engine itself (AntiGem's uid) are never redirected: no loops
+            # loopback and the engine itself (My Coder's uid) are never redirected: no loops
             iptables -w -t nat -N §CH || fail "iptables: cannot make the chain (nat table)"
             iptables -w -t nat -A §CH -o lo -j RETURN || fail "iptables failed"
             iptables -w -t nat -A §CH -d 127.0.0.0/8 -j RETURN || fail "iptables failed"

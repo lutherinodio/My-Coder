@@ -25,7 +25,7 @@ import ai.antigem.i18n.L
  * the id and the exit code, which [run] waits for. The shell stays after the steps; the next install types into it
  * again, so the user keeps what happened before.
  *
- * In AntiGem's environment (Termux) it is the app's bash. In the Ubuntu chroot it is a root shell inside the chroot,
+ * In My Coder's environment (Termux) it is the app's bash. In the Ubuntu chroot it is a root shell inside the chroot,
  * where the setup runs as root, as in [ChrootSetup.runScript] (the app cannot read the chroot's files, hence the marker
  * on screen instead of a status file).
  */
@@ -129,7 +129,7 @@ internal object ReaSetupTerminal {
     private fun quote(value: String) = ChrootSetup.quote(value)
 
     /**
-     * `rea_step <id> <step>` in AntiGem's environment. The bash -c becomes the setup script (exec), so the PID it writes
+     * `rea_step <id> <step>` in My Coder's environment. The bash -c becomes the setup script (exec), so the PID it writes
      * is the script's: [ReaManager.stop] kills that process tree. It runs as its own job, so Ctrl+C stops it too.
      */
     private fun termuxFunctions(share: String): String {

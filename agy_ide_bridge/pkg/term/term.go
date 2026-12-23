@@ -1,4 +1,4 @@
-// Package term runs shells in pseudo terminals for the browser version of AntiGem (antigem-web): its Terminal panel.
+// Package term runs shells in pseudo terminals for the browser version of My Coder (antigem-web): its Terminal panel.
 // A session lives in the bridge, so it keeps running while the page reloads or closes; a page that comes back
 // reattaches and gets the recent output again. Nothing else uses these routes (the app has its own terminal), so they
 // change nothing for the phone or VS Code.

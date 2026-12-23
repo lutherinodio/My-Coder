@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ai.antigem.i18n.L
 
-/** AntiGem's three home-screen widgets. */
+/** My Coder's three home-screen widgets. */
 enum class WidgetKind(private val titleText: () -> String, private val descriptionText: () -> String, val receiver: Class<out GlanceAppWidgetReceiver>) {
     CHATS({ L.homescreen.homeWidgets.chats }, { L.homescreen.homeWidgets.yourNewestOrPinnedChatsLive }, ChatsWidgetReceiver::class.java),
     ACTIONS({ L.homescreen.homeWidgets.quickActions }, { L.homescreen.homeWidgets.oneTapButtonsYouChooseNew }, ActionsWidgetReceiver::class.java),
@@ -119,7 +119,7 @@ object HomeWidgets {
     /**
      * Redraws the placed [kind] widgets, found by their own receiver. Not Glance's updateAll: it finds widgets by the
      * GlanceAppWidget's class name, and when a release build merged the widget classes (v2.0.5-beta.10) it took every
-     * AntiGem widget for a Chats widget.
+     * My Coder widget for a Chats widget.
      */
     suspend fun update(context: Context, kind: WidgetKind) {
         val app = context.applicationContext

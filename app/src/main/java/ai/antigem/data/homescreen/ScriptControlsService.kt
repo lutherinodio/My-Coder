@@ -31,8 +31,8 @@ import ai.antigem.i18n.L
  * The scripts of ~/.shortcuts as buttons in Android's Device controls (Android 11+: the power menu; 12+: the Device
  * controls tile in Quick Settings), like Termux:Widget's. The user picks which ones in Android's own "Add controls"
  * screen. A script in a `tasks` folder runs in the background and its button shows Running… → ✓ Done / ✗ Failed; any
- * other script opens AntiGem with a new terminal tab (when Android doesn't let the app come to the front by itself, a
- * notification opens it). Long-pressing a button opens AntiGem's Run or Terminal page.
+ * other script opens My Coder with a new terminal tab (when Android doesn't let the app come to the front by itself, a
+ * notification opens it). Long-pressing a button opens My Coder's Run or Terminal page.
  *
  * Safety: only Android's system UI can bind this service (BIND_CONTROLS); a locked phone has to be unlocked first
  * (authRequired, and checked again here); the scripts go through [HomeScripts]'s own checks, as from the widget.

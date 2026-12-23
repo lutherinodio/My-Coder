@@ -56,11 +56,11 @@ import java.util.concurrent.TimeUnit
 import ai.antigem.i18n.L
 
 /**
- * Shows AntiGem's folders in Android's file picker and Files app (the Storage Access Framework), like Termux does:
+ * Shows My Coder's folders in Android's file picker and Files app (the Storage Access Framework), like Termux does:
  *
- * - "AntiGem": the built-in environment's home (files/home), read and written directly. Its `storage` folder (links
+ * - "My Coder": the built-in environment's home (files/home), read and written directly. Its `storage` folder (links
  *   to the shared storage, which the picker lists already) is left out.
- * - "AntiGem Ubuntu": the rooted Ubuntu chroot's home (/home/<user>). The app cannot read the rootfs (root-owned
+ * - "My Coder Ubuntu": the rooted Ubuntu chroot's home (/home/<user>). The app cannot read the rootfs (root-owned
  *   folders under /data/local, SELinux), so everything goes through the chroot's IDE bridge on this phone, which runs
  *   inside Ubuntu as its user: Linux paths, links and owners stay right. It works while that bridge runs; otherwise
  *   the picker shows a message instead of the files.
@@ -113,7 +113,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
             context.packageManager.getComponentEnabledSetting(component(context)) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         }.getOrDefault(true)
 
-        /** Adds or removes every AntiGem location in the picker (Android refreshes the picker on its own). */
+        /** Adds or removes every My Coder location in the picker (Android refreshes the picker on its own). */
         fun setEnabled(context: Context, on: Boolean) {
             runCatching {
                 context.packageManager.setComponentEnabledSetting(
@@ -254,7 +254,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
 
     override fun onCreate(): Boolean = true
 
-    private fun ctx(): Context = context ?: throw FileNotFoundException("AntiGem is starting")
+    private fun ctx(): Context = context ?: throw FileNotFoundException("My Coder is starting")
 
     /**
      * Runs a provider call and turns any failure into an exception a client understands (and that never takes the
@@ -302,7 +302,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
                 c.newRow()
                     .add(Root.COLUMN_ROOT_ID, ROOT_CHROOT)
                     .add(Root.COLUMN_DOCUMENT_ID, "$ROOT_CHROOT:${ch.home}")
-                    .add(Root.COLUMN_TITLE, "AntiGem Ubuntu")
+                    .add(Root.COLUMN_TITLE, "My Coder Ubuntu")
                     .add(Root.COLUMN_SUMMARY, ch.home)
                     .add(Root.COLUMN_FLAGS, flags)
                     .add(Root.COLUMN_ICON, icon)
@@ -603,7 +603,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
     override fun moveDocument(sourceDocumentId: String?, sourceParentDocumentId: String?, targetParentDocumentId: String?): String =
         transfer(sourceDocumentId, targetParentDocumentId, move = true)
 
-    /** Copies or moves inside one location; between AntiGem and Ubuntu the picker copies the bytes itself. */
+    /** Copies or moves inside one location; between My Coder and Ubuntu the picker copies the bytes itself. */
     private fun transfer(sourceId: String?, targetParentId: String?, move: Boolean): String = guard(if (move) "moveDocument" else "copyDocument") {
         val src = sourceId ?: throw FileNotFoundException("No document")
         val dst = targetParentId ?: throw FileNotFoundException("No folder")
@@ -655,7 +655,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
         newId
     }
 
-    // =================================================================== AntiGem home (direct)
+    // =================================================================== My Coder home (direct)
 
     private fun homeDir(context: Context): File = LocalEnvironmentManager.getHomeDir(context)
 
@@ -671,7 +671,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
     /** A new name (create / rename) that is a dot file while those are switched off. */
     private fun requireVisibleName(name: String) {
         if (name.startsWith(".") && !isHiddenShown(ctx())) {
-            throw SecurityException("Dot files are off in AntiGem (Settings → Files in other apps → Show hidden folders)")
+            throw SecurityException("Dot files are off in My Coder (Settings → Files in other apps → Show hidden folders)")
         }
     }
 
@@ -684,7 +684,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
 
     private fun localFile(rel: String): File {
         val home = homeDir(ctx())
-        if (!home.isDirectory) throw FileNotFoundException("AntiGem's environment is not set up")
+        if (!home.isDirectory) throw FileNotFoundException("My Coder's environment is not set up")
         return if (rel.isEmpty()) home else File(home, rel)
     }
 
@@ -824,7 +824,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
     }
 
     private fun chroot(): Chroot =
-        chrootOrNull(ctx()) ?: throw FileNotFoundException("The Ubuntu chroot is not set up in AntiGem (or hidden in its settings)")
+        chrootOrNull(ctx()) ?: throw FileNotFoundException("The Ubuntu chroot is not set up in My Coder (or hidden in its settings)")
 
     /** The Linux path of a chroot document; only the home folder and what is below it. */
     private fun chrootPath(documentId: String, ch: Chroot): String {
@@ -843,7 +843,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
         Request.Builder().url(ch.baseUrl + path).header(AuthPreferences.buildFramedHeader(ch.token), "true")
 
     private fun notRunning() = FileNotFoundException(
-        "Ubuntu is not running. Open AntiGem and start the Ubuntu chroot, then come back here."
+        "Ubuntu is not running. Open My Coder and start the Ubuntu chroot, then come back here."
     )
 
     private fun execute(ch: Chroot, req: Request, client: OkHttpClient = http): JSONObject {
@@ -856,7 +856,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
             val raw = r.body?.string().orEmpty()
             val o = runCatching { JSONObject(raw) }.getOrNull()
             when {
-                r.code == 401 || r.code == 403 -> throw FileNotFoundException("Ubuntu's IDE bridge refused AntiGem (security token). Restart it from AntiGem.")
+                r.code == 401 || r.code == 403 -> throw FileNotFoundException("Ubuntu's IDE bridge refused My Coder (security token). Restart it from My Coder.")
                 r.code != 200 -> throw FileNotFoundException(o?.optString("error")?.ifBlank { null } ?: "Ubuntu's IDE bridge answered ${r.code}")
                 o == null -> throw FileNotFoundException("Ubuntu's IDE bridge sent an unexpected answer")
                 else -> o
@@ -894,9 +894,9 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
             listCache[dir]?.let { (at, list) -> if (System.currentTimeMillis() - at < LIST_CACHE_MILLIS) return list }
         }
         val o = bridgeGet(ch, "/api/fs/browse?dir=${enc(dir)}")
-        // a bridge whose home is under /data is AntiGem's own (Termux), not Ubuntu's
+        // a bridge whose home is under /data is My Coder's own (Termux), not Ubuntu's
         if (o.optString("homePath").startsWith("/data/")) {
-            throw FileNotFoundException("Ubuntu is not running (AntiGem's own bridge answered). Start the Ubuntu chroot in AntiGem.")
+            throw FileNotFoundException("Ubuntu is not running (My Coder's own bridge answered). Start the Ubuntu chroot in My Coder.")
         }
         val arr = o.optJSONArray("items") ?: JSONArray()
         val list = (0 until arr.length()).map { parseRemote(arr.getJSONObject(it)) }.filter { it.name.isNotEmpty() }
@@ -953,7 +953,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * Writing a chroot file: the app writes a file in AntiGem's cache (seeking works, which many apps need), and once
+     * Writing a chroot file: the app writes a file in My Coder's cache (seeking works, which many apps need), and once
      * it closes it the file goes to Ubuntu. A failed upload shows a message, since the app that saved has moved on.
      */
     private fun openRemoteWrite(ch: Chroot, path: String, mode: String, documentId: String): ParcelFileDescriptor {

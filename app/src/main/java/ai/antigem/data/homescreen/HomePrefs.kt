@@ -8,14 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Settings → Home screen: the app icon's menu and how the widgets look. */
 object HomePrefs {
-    /** Widget colors: the AntiGem theme's (its light and dark side follow the phone) or the wallpaper's (Material You). */
+    /** Widget colors: the My Coder theme's (its light and dark side follow the phone) or the wallpaper's (Material You). */
     const val COLORS_APP = "app"
     const val COLORS_WALLPAPER = "wallpaper"
 
     private var sp: SharedPreferences? = null
 
     private val _recentInMenu = MutableStateFlow(true)
-    /** The newest chats in the long-press menu of the AntiGem icon. */
+    /** The newest chats in the long-press menu of the My Coder icon. */
     val recentInMenu: StateFlow<Boolean> = _recentInMenu.asStateFlow()
 
     private val _colors = MutableStateFlow(COLORS_APP)
@@ -26,7 +26,7 @@ object HomePrefs {
     val opacity: StateFlow<Int> = _opacity.asStateFlow()
 
     private val _menuScripts = MutableStateFlow<Set<String>>(emptySet())
-    /** Scripts in the long-press menu of the AntiGem icon: their shortcut ids ([HomeShortcuts.scriptShortcutId]). */
+    /** Scripts in the long-press menu of the My Coder icon: their shortcut ids ([HomeShortcuts.scriptShortcutId]). */
     val menuScripts: StateFlow<Set<String>> = _menuScripts.asStateFlow()
 
     private val _hideTitles = MutableStateFlow(false)

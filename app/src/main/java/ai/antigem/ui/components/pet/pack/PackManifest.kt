@@ -7,7 +7,7 @@ import kotlin.math.min
 
 /*
  * A picture pet ("pet pack"): one pack.json plus PNG/WebP sprite sheets. The format is dsh-Go's schema 1 (so their packs
- * import unchanged and ours open there), plus one optional "antigem" block with what only AntiGem uses (moves for the
+ * import unchanged and ours open there), plus one optional "antigem" block with what only My Coder uses (moves for the
  * menu and the tricks, speech lines, colour looks, frame events, body motion). Unknown keys are kept and ignored.
  * docs/pets/pack-format.md is the author guide.
  */
@@ -88,7 +88,7 @@ internal class PHitBoxes(
     val sleepingAnims: Set<String>
 )
 
-/** Body motion AntiGem adds on top of the pictures (the code-drawn pets' bob, squash, tilt...); 0 = off. */
+/** Body motion My Coder adds on top of the pictures (the code-drawn pets' bob, squash, tilt...); 0 = off. */
 internal class PackMotion(
     val bob: Float,
     val breathe: Float,
@@ -116,7 +116,7 @@ internal class PackExt(
     val specialEmoji: String,
     val specialAnim: String?,
     val specialLine: String,
-    /** AntiGem's own moves and moods → animations: dance, special, eat, wave, hop, spin, yawn, look, love, happy, surprised, dizzy, angry. */
+    /** My Coder's own moves and moods → animations: dance, special, eat, wave, hop, spin, yawn, look, love, happy, surprised, dizzy, angry. */
     val moves: Map<String, List<String>>,
     /** null: worked out from the pictures (a single picture gets bob, breathing and a shadow). */
     val motion: PackMotion?,

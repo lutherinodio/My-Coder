@@ -34,7 +34,7 @@ enum class UbuntuRelease(val version: String, val label: String) {
 sealed class ChrootSource {
     /** Ubuntu Base from cdimage.ubuntu.com: the newest point release, checked against Ubuntu's SHA256SUMS. */
     data class Official(val release: UbuntuRelease) : ChrootSource()
-    /** AntiGem's preconfigured Ubuntu from its GitHub release. */
+    /** My Coder's preconfigured Ubuntu from its GitHub release. */
     object Prebuilt : ChrootSource()
     data class Url(val url: String, val sha256: String?) : ChrootSource()
     data class LocalFile(val uri: Uri, val displayName: String) : ChrootSource()
@@ -116,7 +116,7 @@ object ChrootInstaller {
     /** The rootfs folder this installer created (so a retry may clear its own partial extraction). */
     private var createdPath: String? = null
     private var downloaded: Pair<String, File>? = null
-    /** The archive was an AntiGem backup (its manifest came with it): its user, settings and packages are kept. */
+    /** The archive was an My Coder backup (its manifest came with it): its user, settings and packages are kept. */
     private var restoredBackup: ChrootFound? = null
 
     private fun log(line: String) {
@@ -144,7 +144,7 @@ object ChrootInstaller {
     private val PREBUILT_SHA256: Map<String, String> = mapOf()
     fun prebuiltUrl(): String = "https://github.com/$PREBUILT_REPO/releases/download/$PREBUILT_TAG/${prebuiltAsset()}"
 
-    /** Whether AntiGem's prebuilt image is published for this CPU (null: no answer). */
+    /** Whether My Coder's prebuilt image is published for this CPU (null: no answer). */
     suspend fun prebuiltAvailable(): Boolean? = withContext(Dispatchers.IO) {
         if (PREBUILT_SHA256[prebuiltAsset()] == null) return@withContext false
         try {
@@ -409,7 +409,7 @@ object ChrootInstaller {
         }, onLine = { log(it) }, timeoutMs = 60 * 60_000L)
         if (!r.ok) throw InstallError(L.local.chrootInstaller.extractionFailedMessage(r.message()))
         log("✅ Extracted")
-        // a backup made by AntiGem brings its manifest (the one written before extracting says INSTALLING)
+        // a backup made by My Coder brings its manifest (the one written before extracting says INSTALLING)
         val f = ChrootManager.scan(context, req.path).firstOrNull { it.path == req.path }
         restoredBackup = f?.takeIf { it.hasManifest && it.manifest["INSTALLING"] == null && !it.manifest["USER"].isNullOrBlank() }
         restoredBackup?.let {
@@ -527,7 +527,7 @@ object ChrootInstaller {
 
     fun sourceLabel(source: ChrootSource): String = when (source) {
         is ChrootSource.Official -> "official ${source.release.label}"
-        is ChrootSource.Prebuilt -> "AntiGem prebuilt ($PREBUILT_TAG)"
+        is ChrootSource.Prebuilt -> "My Coder prebuilt ($PREBUILT_TAG)"
         is ChrootSource.Url -> "url ${source.url.take(200)}"
         is ChrootSource.LocalFile -> "file ${source.displayName.take(120)}"
     }

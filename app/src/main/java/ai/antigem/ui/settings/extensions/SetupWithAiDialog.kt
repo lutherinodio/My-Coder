@@ -52,7 +52,7 @@ import ai.antigem.i18n.L
 import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
 
-/** What the user wants out of a repository AntiGem could not install by itself. */
+/** What the user wants out of a repository My Coder could not install by itself. */
 enum class RepoSetupKind(private val labelText: () -> String) { ALL({ L.settings.setupWithAi.all }), SKILLS({ L.common.skills }), PLUGINS({ L.settings.setupWithAi.pluginMarketplace }) ;
     val label: String get() = labelText()
 }
@@ -119,7 +119,7 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
         )
         AgentKind.LOCAL -> listOf("Skip plugins: the on-device chat has none.")
         AgentKind.DSH -> listOf(
-            "DeepSeek Harness plugins are npm packages installed in AntiGem (Settings → DeepSeek Harness → Plugins); it can't load Claude Code, Codex or Antigravity plugin bundles: install their skills and MCP servers separately instead."
+            "DeepSeek Harness plugins are npm packages installed in My Coder (Settings → DeepSeek Harness → Plugins); it can't load Claude Code, Codex or Antigravity plugin bundles: install their skills and MCP servers separately instead."
         )
     }
     val mcp = when (agent) {
@@ -128,7 +128,7 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
         AgentKind.AGY -> "`agy mcp add <name> <command> [args]` (flags go before the name), or `agy mcp add <name> <url>`; check with `agy mcp list`"
         AgentKind.OPENCODE -> "`opencode mcp add --global <name> -- <command> [args]`, or `opencode mcp add --global <name> --url <url>`; check with `opencode mcp list`"
         AgentKind.LOCAL -> "skip MCP servers: the on-device chat has no tools"
-        AgentKind.DSH -> "don't add MCP servers yourself: tell the user to add them in AntiGem (Settings → DeepSeek Harness → MCP servers), with the command or URL to use"
+        AgentKind.DSH -> "don't add MCP servers yourself: tell the user to add them in My Coder (Settings → DeepSeek Harness → MCP servers), with the command or URL to use"
     }
     return buildString {
         appendLine("Set up this GitHub repository for ${name}: ${url}")
@@ -154,7 +154,7 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
 // i18n: on
 
 /**
- * Shown when AntiGem could not add a repository by itself (no skills, no plugin or marketplace it can read): the
+ * Shown when My Coder could not add a repository by itself (no skills, no plugin or marketplace it can read): the
  * request to paste into an AI agent, which reads the README and sets it up. Nothing opens by itself: the user copies
  * it into the chat they want. [agent]: the agent whose settings page this came from (picked first).
  */
@@ -254,7 +254,7 @@ fun SetupWithAiDialog(source: String, agent: AgentKind, reason: String?, initial
     }
 }
 
-private fun copyText(context: Context, text: String): Boolean = SafeClipboard.copy(context, "AntiGem setup prompt", text)
+private fun copyText(context: Context, text: String): Boolean = SafeClipboard.copy(context, "My Coder setup prompt", text)
 
 /** A small "Set up with AI" link under an error, to open [SetupWithAiDialog] again. */
 @Composable

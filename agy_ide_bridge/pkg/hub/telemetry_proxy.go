@@ -94,7 +94,7 @@ func clearcutProxyExclusions(noProxy string) string {
 
 func (p *clearcutProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Proxy-Authorization")), []byte(p.authorization)) != 1 {
-		w.Header().Set("Proxy-Authenticate", `Basic realm="AntiGem AGY"`)
+		w.Header().Set("Proxy-Authenticate", `Basic realm="My Coder AGY"`)
 		w.Header().Set("Connection", "close")
 		http.Error(w, "Proxy authentication required", http.StatusProxyAuthRequired)
 		return

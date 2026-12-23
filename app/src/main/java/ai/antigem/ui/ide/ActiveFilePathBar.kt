@@ -61,7 +61,7 @@ internal fun realPathOf(tab: OpenTab, projectPath: String?): String {
 }
 
 /**
- * The bridge's own home folder: "/home/<user>" in the Ubuntu chroot or on a PC, AntiGem's home under the built-in
+ * The bridge's own home folder: "/home/<user>" in the Ubuntu chroot or on a PC, My Coder's home under the built-in
  * runtime. Read once per bridge address, and again after the bridge reconnects.
  */
 internal object BridgeHome {
@@ -94,7 +94,7 @@ private fun bothDataForms(path: String): List<String> = when {
 }
 
 /**
- * A path inside a home folder as "~/…": the bridge's home ([bridgeHome]: the chroot's or the PC's own) and AntiGem's.
+ * A path inside a home folder as "~/…": the bridge's home ([bridgeHome]: the chroot's or the PC's own) and My Coder's.
  * Any other path is shown as it is.
  */
 internal fun shortenHome(path: String, context: Context, bridgeHome: String?): String {

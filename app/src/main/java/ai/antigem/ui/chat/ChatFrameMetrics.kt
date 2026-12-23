@@ -1,5 +1,5 @@
 // Measurements reconciled with Mangi-11/Eta 0fbbd4b (AgentAppShell.kt, AgentChatBody.kt,
-// AgentChatInputBar.kt), GPL-3.0. AntiGem retains its taller 120 dp composer baseline.
+// AgentChatInputBar.kt), GPL-3.0. My Coder retains its taller 120 dp composer baseline.
 package ai.antigem.ui.chat
 
 import ai.antigem.ui.components.ChatActionSlot
@@ -12,7 +12,7 @@ internal val MaxEmptyContentWidth = 620.dp
 internal val CompactEmptyHeight = 420.dp
 internal val HeaderMinHeight = 60.dp
 
-/** AntiGem's taller composer capsule baseline (56 dp min editor vs Eta's 36 dp single-line baseline). */
+/** My Coder's taller composer capsule baseline (56 dp min editor vs Eta's 36 dp single-line baseline). */
 internal val ComposerMinTotalHeight = 120.dp
 internal val ComposerMinEditorHeight = 56.dp
 internal val ComposerCornerRadius = 24.dp

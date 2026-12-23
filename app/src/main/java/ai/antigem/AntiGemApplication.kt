@@ -87,7 +87,7 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        // before anything can start WebView: the folder it keeps its data in, so an old AntiGem process that is stuck
+        // before anything can start WebView: the folder it keeps its data in, so an old My Coder process that is stuck
         // closing (still holding WebView's lock) can't make WebView fail to start
         ai.antigem.ui.browser.WebViewDataDir.choose(this)
     }
@@ -160,7 +160,7 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.adb.DeviceAccess.init(this)
         // the rooted Ubuntu chroot runtime: its installs and which one is in use (no root call here)
         ai.antigem.data.local.chroot.ChrootManager.init(this)
-        // the normal APK installed over the chroot one: back to AntiGem's environment (the chroot can't run here)
+        // the normal APK installed over the chroot one: back to My Coder's environment (the chroot can't run here)
         ai.antigem.data.local.chroot.ChrootManager.leaveIfNotInThisBuild(this)
         ai.antigem.data.ssh.SshSessionFactory.init(this)
         // Connect to PC: the paired PCs and the one in use (AuthPreferences reads the latter on its own too)

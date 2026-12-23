@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * A request or response waits at a breakpoint while no AntiGem window is on screen: a heads-up notification with
+ * A request or response waits at a breakpoint while no My Coder window is on screen: a heads-up notification with
  * Continue, Drop and Open, so it isn't missed (the app under test waits until the breakpoint's time runs out). The
  * engine tells the app on the control channel (`{"type":"paused","count":N,"items":[…]}`, newest first).
  */
@@ -45,7 +45,7 @@ object NetcapPausedNotice {
         update(context, m.optInt("count", items.size), alert = fresh)
     }
 
-    /** Shows / updates / removes the notification; nothing while an AntiGem window shows the page itself. */
+    /** Shows / updates / removes the notification; nothing while an My Coder window shows the page itself. */
     fun update(context: Context, count: Int = last.size, alert: Boolean = false) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val first = last.firstOrNull()

@@ -11,7 +11,7 @@ import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 /**
- * AntiGem's DevTools endpoint for Playwright, Puppeteer and other CDP clients (browser ⋮ menu → Automation endpoint):
+ * My Coder's DevTools endpoint for Playwright, Puppeteer and other CDP clients (browser ⋮ menu → Automation endpoint):
  * http://127.0.0.1:9222/<token>/. It shares the loopback server of REA's website bridge ([ReaWebBridge]); this object
  * keeps the user's choice (on or off, remembered across restarts) and the token every client must send (any app on
  * the phone can reach a loopback port).

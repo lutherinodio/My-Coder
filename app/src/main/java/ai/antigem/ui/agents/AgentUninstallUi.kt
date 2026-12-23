@@ -63,7 +63,7 @@ fun formatStorageBytes(bytes: Long): String = when {
 
 /**
  * Consistent destructive Uninstall card shown at the bottom of each agent's CLI/Server settings page.
- * Hidden in Connect-to-PC mode (those CLIs belong to the PC, not AntiGem).
+ * Hidden in Connect-to-PC mode (those CLIs belong to the PC, not My Coder).
  */
 @Composable
 fun AgentUninstallCard(

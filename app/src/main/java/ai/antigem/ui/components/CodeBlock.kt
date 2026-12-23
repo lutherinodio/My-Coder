@@ -73,7 +73,7 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 /**
  * The HTML preview's WebViewClient: the page can't leave the preview by itself. Only http(s) is followed at all (no
  * intent:, app or file links), and when the page (a link or a script) wants to go to another page, [onLink] shows the
- * URL, which opens outside AntiGem only after a tap. Frames inside the page load normally.
+ * URL, which opens outside My Coder only after a tap. Frames inside the page load normally.
  */
 private class PreviewWebViewClient(private val onLink: (String) -> Unit) : android.webkit.WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
@@ -90,7 +90,7 @@ private class PreviewWebViewClient(private val onLink: (String) -> Unit) : andro
     }
 }
 
-/** Asks before a preview's link opens outside AntiGem, with the full URL shown. */
+/** Asks before a preview's link opens outside My Coder, with the full URL shown. */
 @Composable
 private fun PreviewLinkDialog(url: String?, onDismiss: () -> Unit) {
     if (url == null) return

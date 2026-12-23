@@ -164,7 +164,7 @@ internal fun ComposerEditor(
                 else TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
             onTextLayout = { layout -> layout()?.let { longDraft = it.lineCount >= 3 } },
             decorator = { field ->
-                // AntiGem's 120 dp baseline leaves 56 dp for the editor after the
+                // My Coder's 120 dp baseline leaves 56 dp for the editor after the
                 // 48 dp controls and 8 dp padding at both edges. Eta starts at 36 dp.
                 Box(Modifier.fillMaxWidth().heightIn(min = maxOf(36.dp, 120.dp - 48.dp - 16.dp))
                     .padding(horizontal = 6.dp, vertical = 5.dp)) {

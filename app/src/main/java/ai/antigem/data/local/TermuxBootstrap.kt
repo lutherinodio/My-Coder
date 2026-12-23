@@ -31,7 +31,7 @@ internal data class TermuxBootstrap(val tag: String, val arch: String, val size:
         private fun fromApi(client: OkHttpClient, arch: String): TermuxBootstrap {
             fun fetch(path: String): String {
                 val request = Request.Builder().url(API + path)
-                    .header("User-Agent", "AntiGem").header("Accept", "application/vnd.github+json").build()
+                    .header("User-Agent", "My Coder").header("Accept", "application/vnd.github+json").build()
                 return client.newCall(request).execute().use { response ->
                     if (response.code == 403 || response.code == 429) throw ApiLimited(response.code)
                     if (!response.isSuccessful) throw IOException("GitHub HTTP ${response.code}")
@@ -58,7 +58,7 @@ internal data class TermuxBootstrap(val tag: String, val arch: String, val size:
 
         private fun fromReleasePage(client: OkHttpClient, arch: String): TermuxBootstrap {
             fun request(url: String, head: Boolean = false): okhttp3.Response {
-                val builder = Request.Builder().url(url).header("User-Agent", "AntiGem")
+                val builder = Request.Builder().url(url).header("User-Agent", "My Coder")
                 if (head) builder.head()
                 val response = client.newCall(builder.build()).execute()
                 if (!response.isSuccessful) {

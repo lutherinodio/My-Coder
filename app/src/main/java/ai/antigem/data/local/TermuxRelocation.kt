@@ -37,7 +37,7 @@ object TermuxRelocation {
     /**
      * "com.termux" followed by one of these stays: names inside Java code (in skipped zip files) that keep their Java
      * package. termux-am's `am` script starts com.termux.termuxam.Am from am.apk. termux-x11's scripts start
-     * com.termux.x11.Loader from loader.apk and send its app actions (com.termux.x11.CHANGE_PREFERENCE): AntiGem's
+     * com.termux.x11.Loader from loader.apk and send its app actions (com.termux.x11.CHANGE_PREFERENCE): My Coder's
      * Termux:X11 (ai.antigem.x11) keeps those Java names. "com.termux.x11" as the app's package name (followed by
      * anything else) is still rewritten.
      */
@@ -247,7 +247,7 @@ object TermuxRelocation {
             writeIfChanged(
                 File(prefixDir, "etc/apt/apt.conf.d/99antigem-relocate"),
                 """
-                |// Written by AntiGem (edits are overwritten). Termux packages are built for $TERMUX_PACKAGE: this hook
+                |// Written by My Coder (edits are overwritten). Termux packages are built for $TERMUX_PACKAGE: this hook
                 |// rewrites each .deb for $pkg before dpkg installs it.
                 |DPkg::Pre-Install-Pkgs { "$relocator --apt"; };
                 |""".trimMargin(),
@@ -307,7 +307,7 @@ object TermuxRelocation {
 
     /**
      * The termux-api package's libexec/termux-api (a symlink to termux-api-broadcast) diverted to termux-api.distrib,
-     * so AntiGem's dispatcher can sit in its place (LocalEnvironmentManager.ensureTermuxApiDispatcher). Without the
+     * so My Coder's dispatcher can sit in its place (LocalEnvironmentManager.ensureTermuxApiDispatcher). Without the
      * package (yet), the diversion is only registered: when it is installed later, its file goes to .distrib straight
      * away. True when diverted.
      */
@@ -317,7 +317,7 @@ object TermuxRelocation {
         val path = "libexec/termux-api"
         val current = File(prefixDir, path)
         val isLink = try { OsConstants.S_ISLNK(Os.lstat(current.absolutePath).st_mode) } catch (_: Exception) { false }
-        // a symlink there is the package's (moved aside); a plain file is AntiGem's own dispatcher (stays)
+        // a symlink there is the package's (moved aside); a plain file is My Coder's own dispatcher (stays)
         return ensureDiverted(prefixDir, "/data/data/$pkg/files/usr", path, rename = isLink)
     }
 
@@ -329,7 +329,7 @@ object TermuxRelocation {
 
     /**
      * Diverts [path] (relative to the prefix) to `<path>.distrib` with dpkg-divert, so the package that owns it
-     * installs its new versions there and the file in its place can be AntiGem's. [rename]: move the file there now
+     * installs its new versions there and the file in its place can be My Coder's. [rename]: move the file there now
      * (it must exist). True when it is diverted (now or before); false when it couldn't be (e.g. apt is running and
      * holds the lock: tried again at the next start).
      */
@@ -400,7 +400,7 @@ object TermuxRelocation {
         } + "s/$oldRegex/$pkg/g; s/${placeholder.replace(".", "\\.")}/$TERMUX_PACKAGE/g"
         return """
             |#!$prefix/bin/sh
-            |# Written by AntiGem (edits are overwritten). Termux packages are built for /data/data/$TERMUX_PACKAGE.
+            |# Written by My Coder (edits are overwritten). Termux packages are built for /data/data/$TERMUX_PACKAGE.
             |# Reads .deb paths on stdin (apt's DPkg::Pre-Install-Pkgs hook, apt.conf.d/99antigem-relocate, and the dpkg
             |# wrapper call it) and rewrites each .deb in place for $pkg: every "$TERMUX_PACKAGE" in paths, file contents,
             |# symlinks and maintainer scripts becomes "$pkg" (same length, so binaries keep their layout).
@@ -429,7 +429,7 @@ object TermuxRelocation {
             |    if [ ! -d "${'$'}work/pkg/data/data/${'$'}OLD" ] && ! grep -rqF "${'$'}OLD" "${'$'}work/pkg" 2>/dev/null; then
             |        rm -rf "${'$'}work"; return 0
             |    fi
-            |    echo "AntiGem: adapting ${'$'}{1##*/} for ${'$'}NEW"
+            |    echo "My Coder: adapting ${'$'}{1##*/} for ${'$'}NEW"
             |    if [ -d "${'$'}work/pkg/data/data/${'$'}OLD" ]; then
             |        mv "${'$'}work/pkg/data/data/${'$'}OLD" "${'$'}work/pkg/data/data/${'$'}NEW" || { rm -rf "${'$'}work"; return 1; }
             |    fi
@@ -473,7 +473,7 @@ object TermuxRelocation {
             |    if [ "${'$'}APT_MODE" = 1 ]; then
             |        case "${'$'}deb" in */cache/apt/archives/*) ;; *) continue ;; esac
             |    fi
-            |    relocate_deb "${'$'}deb" || { echo "AntiGem: could not adapt ${'$'}deb" >&2; fail=1; }
+            |    relocate_deb "${'$'}deb" || { echo "My Coder: could not adapt ${'$'}deb" >&2; fail=1; }
             |done
             |exit ${'$'}fail
             |""".trimMargin()
@@ -482,7 +482,7 @@ object TermuxRelocation {
     /** Installed as bin/dpkg (the real one is bin/dpkg.distrib): adapts .debs given by hand before dpkg installs them. */
     internal fun dpkgWrapper(prefix: String, relocator: String): String = """
         |#!$prefix/bin/sh
-        |# Written by AntiGem (edits are overwritten). The real dpkg is dpkg.distrib (moved there with dpkg-divert, so
+        |# Written by My Coder (edits are overwritten). The real dpkg is dpkg.distrib (moved there with dpkg-divert, so
         |# dpkg upgrades keep it there). Termux .debs are built for /data/data/$TERMUX_PACKAGE: when dpkg installs .deb
         |# files given by hand (dpkg -i x.deb, dpkg -R folder), copies of them are rewritten for this app first; the
         |# files themselves stay. apt (which holds the frontend lock) has rewritten the .debs it downloaded already
@@ -552,7 +552,7 @@ object TermuxRelocation {
         |    shift
         |    i=${'$'}((i + 1))
         |    if needs "${'$'}a"; then
-        |        adapt "${'$'}a" || { echo "dpkg (AntiGem): could not adapt ${'$'}a" >&2; exit 1; }
+        |        adapt "${'$'}a" || { echo "dpkg (My Coder): could not adapt ${'$'}a" >&2; exit 1; }
         |        a=${'$'}adapted
         |    elif [ "${'$'}recursive" = 1 ] && [ -d "${'$'}a" ] && dir_needs "${'$'}a"; then
         |        # a folder with the same .debs: adapted copies of those that need it, links to the others
@@ -561,7 +561,7 @@ object TermuxRelocation {
         |        find -L "${'$'}a" -type f -name '*.deb' > "${'$'}work/list${'$'}i"
         |        while IFS= read -r d; do
         |            if needs "${'$'}d"; then
-        |                adapt "${'$'}d" || { echo "dpkg (AntiGem): could not adapt ${'$'}d" >&2; exit 1; }
+        |                adapt "${'$'}d" || { echo "dpkg (My Coder): could not adapt ${'$'}d" >&2; exit 1; }
         |                mv "${'$'}adapted" "${'$'}dir/"
         |            else
         |                n=${'$'}((n + 1))

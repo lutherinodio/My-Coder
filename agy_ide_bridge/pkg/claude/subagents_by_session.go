@@ -1,6 +1,6 @@
 package claude
 
-// Subagents by session, with the Agent tool call each one belongs to: the API of the AntiGem VS Code extension
+// Subagents by session, with the Agent tool call each one belongs to: the API of the My Coder VS Code extension
 // (GET /api/claude/sessions/{id}/subagents and /subagents/{agent}/history?from=<byte>). The app lists subagents as
 // their own chat rows instead (subagents.go, listSubagents); both read the same files:
 //

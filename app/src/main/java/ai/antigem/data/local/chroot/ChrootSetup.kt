@@ -7,9 +7,9 @@ import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import java.io.File
 
 /**
- * The plugin setups (REA, Android development) and adb in AntiGem's Ubuntu chroot.
+ * The plugin setups (REA, Android development) and adb in My Coder's Ubuntu chroot.
  *
- * In AntiGem's own environment (Termux) their scripts run in the terminal and install into a proot-distro container.
+ * In My Coder's own environment (Termux) their scripts run in the terminal and install into a proot-distro container.
  * When the chroot is this phone's runtime, the agents run in it, so the tools must be there: the same scripts run
  * inside the chroot as root with ANTIGEM_RUNTIME=chroot and install into the chroot itself (tools in /opt/antigem,
  * commands in /usr/local/bin, the user's settings in their home). The app cannot read the chroot's files (SELinux keeps
@@ -24,11 +24,11 @@ object ChrootSetup {
     fun shareDir(name: String) = "$OPT/share/$name"
 
     /**
-     * The chroot the plugins run in: the phone's runtime when it is the Ubuntu chroot, null in AntiGem's own
+     * The chroot the plugins run in: the phone's runtime when it is the Ubuntu chroot, null in My Coder's own
      * environment and in server mode.
      */
     fun install(): ChrootInstall? =
-        // the active install alone is not enough: it stays selected when the user switches back to AntiGem's environment
+        // the active install alone is not enough: it stays selected when the user switches back to My Coder's environment
         if (AuthPreferences.currentRemoteMode || !ChrootManager.isActiveNow()) null else ChrootManager.activeInstallNow()
 
     fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"

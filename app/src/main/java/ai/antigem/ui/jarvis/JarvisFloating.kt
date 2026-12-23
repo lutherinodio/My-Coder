@@ -88,7 +88,7 @@ import kotlin.math.hypot
 import ai.antigem.i18n.L
 
 /**
- * Floating Jarvis (Settings → Jarvis → Screen & look → Float over other apps, off by default): outside AntiGem the
+ * Floating Jarvis (Settings → Jarvis → Screen & look → Float over other apps, off by default): outside My Coder the
  * orb floats over any app. Tap it to talk, long-press it for the Jarvis panel. While Jarvis works the status pill
  * shows at the bottom of the screen; while it listens or speaks, the card with the waves, the transcript and the send
  * buttons. The panel and the quick settings open as a sheet on the lower part of the screen (it takes the keyboard
@@ -96,7 +96,7 @@ import ai.antigem.i18n.L
  *
  * Dragging the orb shows a ✕ at the bottom: dropped there, the orb hides until the user talks to Jarvis in the app
  * again (the card still shows while Jarvis listens or speaks, e.g. from the tile). Talking goes through
- * [JarvisLauncher.talkOutside]. Nothing floats while AntiGem is on screen (its own orb is there) or during an
+ * [JarvisLauncher.talkOutside]. Nothing floats while My Coder is on screen (its own orb is there) or during an
  * Antigravity voice call.
  */
 object JarvisFloating : LifecycleOwner, SavedStateRegistryOwner, OnBackPressedDispatcherOwner {

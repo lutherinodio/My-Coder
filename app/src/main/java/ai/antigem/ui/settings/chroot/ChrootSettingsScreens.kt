@@ -369,7 +369,7 @@ fun ChrootManageScreen(
                         ChrootManager.runTask(context, L.settings.chrootSettingsScreens.deletingName(install.name)) { log ->
                             if (wasActive) LocalServerManager.stopServerCompletely()
                             ChrootManager.delete(context, install, log).also { r ->
-                                // the phone is back on AntiGem's environment: reopen so everything starts there
+                                // the phone is back on My Coder's environment: reopen so everything starts there
                                 if (r.ok && wasActive) ChrootManager.reopenApp(context)
                                 else if (r.ok) scope.launch { onDeleted() }
                             }

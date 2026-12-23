@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * A slash command the user defines in Settings → Slash Commands. Sending `/name args` sends [expansion]
  * instead, with `$ARGUMENTS` replaced by what follows the command; the chat still shows `/name args`.
- * [pluginId]/[skill] optionally attach a custom AntiGem plugin (and one of its skills) like `/plu:` does.
+ * [pluginId]/[skill] optionally attach a custom My Coder plugin (and one of its skills) like `/plu:` does.
  */
 data class CustomSlashCommand(
     val name: String,
@@ -29,23 +29,23 @@ object CustomSlashCommands {
     val DEFAULTS = listOf(
         CustomSlashCommand(
             name = "custom_plugin",
-            description = "Create a custom AntiGem plugin with the plugin developer MCP",
+            description = "Create a custom My Coder plugin with the plugin developer MCP",
             expansion = """
-                The user wants to create a custom AntiGem plugin: a package that gives you MCP tools and/or skills inside the AntiGem app (tools can automate websites in the app's browser). What it should do: ${'$'}ARGUMENTS
+                The user wants to create a custom My Coder plugin: a package that gives you MCP tools and/or skills inside the My Coder app (tools can automate websites in the app's browser). What it should do: ${'$'}ARGUMENTS
                 If that is empty or unclear, first ask what the plugin should do and on which website, then continue.
 
-                1. Check that you have the Custom AntiGem Plugin Developer MCP for this agent: its tools start with webview_extension_ (server custom_plugin_developer_mcp, or webview_extension_developer_mcp in older setups). If you don't have them, stop and tell the user to open MCP settings, add the "Custom AntiGem Plugin Developer" preset, then reload tools or start a new chat and send this command again. Don't build the plugin without it: the SDK docs, installer, tests and logs come from that server.
+                1. Check that you have the Custom My Coder Plugin Developer MCP for this agent: its tools start with webview_extension_ (server custom_plugin_developer_mcp, or webview_extension_developer_mcp in older setups). If you don't have them, stop and tell the user to open MCP settings, add the "Custom My Coder Plugin Developer" preset, then reload tools or start a new chat and send this command again. Don't build the plugin without it: the SDK docs, installer, tests and logs come from that server.
                 2. Read the SDK before writing code: webview_extension_docs for README.md, developer-mcp.md, lifecycle.md and skills.md, plus chrome-api.md / antigem-api.md for the APIs you use. Use only documented APIs.
                 3. Create a draft with webview_extension_create and write files with webview_extension_write_files: a manifest with a version and an icon (an SVG written as text), narrow host permissions, tools that validate their arguments, and skills/<name>.md guides that explain how to use the tools for real tasks.
                 4. Install with webview_extension_install, list its tools with webview_extension_test, then really exercise the main tools. On errors read webview_extension_logs, fix the draft, raise the version and install again until it works.
-                5. Finish by telling the user the plugin ID, its tools and skills, what you tested, and that they can add it under MCP settings → Custom AntiGem Plugin MCP and point you at it in chat with /plu:<plugin id>.
+                5. Finish by telling the user the plugin ID, its tools and skills, what you tested, and that they can add it under MCP settings → Custom My Coder Plugin MCP and point you at it in chat with /plu:<plugin id>.
             """.trimIndent()
         ),
         CustomSlashCommand(
             name = "mini_app",
-            description = "Build a mini app (an app inside AntiGem) with the Mini App Developer MCP",
+            description = "Build a mini app (an app inside My Coder) with the Mini App Developer MCP",
             expansion = """
-                The user wants a mini app: a small app that runs inside AntiGem (HTML/CSS/JS with AntiGem's native SDK for storage, files, network, notifications and more), with its own icon and Recents card. What it should do: ${'$'}ARGUMENTS
+                The user wants a mini app: a small app that runs inside My Coder (HTML/CSS/JS with My Coder's native SDK for storage, files, network, notifications and more), with its own icon and Recents card. What it should do: ${'$'}ARGUMENTS
                 If that is empty or unclear, first ask what the app should do, then continue.
 
                 1. Check that you have the Mini App Developer MCP: its tools start with miniapp_ (server mini_app_developer_mcp). If you don't have them, stop and tell the user to open this agent's MCP settings, add the "Mini App Developer" preset, then reload tools or start a new chat and send this command again.
@@ -78,14 +78,14 @@ object CustomSlashCommands {
         ),
         CustomSlashCommand(
             name = "browser_mcp",
-            description = "Do a task in AntiGem's built-in browser with the Browser Automation MCP",
+            description = "Do a task in My Coder's built-in browser with the Browser Automation MCP",
             expansion = """
-                Use AntiGem's built-in browser to do this: ${'$'}ARGUMENTS
+                Use My Coder's built-in browser to do this: ${'$'}ARGUMENTS
                 If that is empty or unclear, first ask the user what to do and on which website, then continue.
 
                 1. Check that you have the Browser Automation MCP: its tools start with browser_ (server browser_mcp), such as browser_open_url, browser_find, browser_read_page and browser_computer. It might not be added for this agent yet. If you don't have these tools, stop and tell the user how to add it:
-                   - Antigravity: open AntiGem → Settings → MCP Servers & Tools, tap the "Browser Automation" preset under Quick Presets, and save.
-                   - Claude Code: open AntiGem → Settings → Claude Code → MCP servers, and tap the "Browser Automation" preset.
+                   - Antigravity: open My Coder → Settings → MCP Servers & Tools, tap the "Browser Automation" preset under Quick Presets, and save.
+                   - Claude Code: open My Coder → Settings → Claude Code → MCP servers, and tap the "Browser Automation" preset.
                    - Then reload the tools or start a new chat, and send this command again.
                    Don't try to do the task another way while the tools are missing.
                 2. Open the page with browser_open_url, then look before you act: browser_find for a specific element or browser_read_page for the page's structure (both give refs like ref_12), browser_computer action=screenshot to see it, browser_get_page_text to read it.
@@ -102,8 +102,8 @@ object CustomSlashCommands {
                 If that is empty or unclear, first ask the user what they want done, then continue.
 
                 1. Check that you have the Android Automation MCP: its tools start with android_ (server android_automation_mcp), such as android_get_ui_tree, android_screenshot and android_tap. It might not be set up yet. If you don't have these tools, or they return an error saying a permission is missing, stop and tell the user how to set it up:
-                   - Allow it: open AntiGem → Settings → Android Automation, tap "Open Accessibility" and turn on "AntiGem Android Automation". On Android 13+, if the switch is greyed out ("Restricted setting"), tap "Open App info" on that page, then ⋮ (top right) → Allow restricted settings, and try again. If shell access is set up, the "Turn on with ADB / Shizuku / Root" button on that page does it in one tap.
-                   - Optional: for key presses, installing, uninstalling, force-stopping apps and shell commands, set up shell access in AntiGem → Settings → ADB Connect: ADB (Wireless debugging), Shizuku or Root.
+                   - Allow it: open My Coder → Settings → Android Automation, tap "Open Accessibility" and turn on "My Coder Android Automation". On Android 13+, if the switch is greyed out ("Restricted setting"), tap "Open App info" on that page, then ⋮ (top right) → Allow restricted settings, and try again. If shell access is set up, the "Turn on with ADB / Shizuku / Root" button on that page does it in one tap.
+                   - Optional: for key presses, installing, uninstalling, force-stopping apps and shell commands, set up shell access in My Coder → Settings → ADB Connect: ADB (Wireless debugging), Shizuku or Root.
                    - Add the MCP. For Antigravity: Settings → MCP Servers & Tools, tap the "Android Automation" preset, and save. For Claude Code: Settings → Claude Code → MCP servers, and tap the "Android Automation" preset.
                    - Then reload the tools or start a new chat, and send this command again.
                    Don't try to do the task another way while the tools are missing.

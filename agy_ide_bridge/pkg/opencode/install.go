@@ -369,7 +369,7 @@ func (m *Manager) handleInstall(w http.ResponseWriter, r *http.Request, action s
 	writeJSON(w, http.StatusOK, map[string]interface{}{"success": true, "job": nj.snapshot()})
 }
 
-const openCodeWrapperMarker = "# OpenCode launcher written by AntiGem"
+const openCodeWrapperMarker = "# OpenCode launcher written by My Coder"
 
 func (m *Manager) xdgDir(envName string, fallbackParts ...string) string {
 	if v := strings.TrimSpace(os.Getenv(envName)); v != "" {

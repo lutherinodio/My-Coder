@@ -561,7 +561,7 @@ func debugHubPort(argv []string) string {
 	return ""
 }
 
-// debugIsBridge: an AntiGem bridge (this app's, an older one, or the VS Code extension's).
+// debugIsBridge: an My Coder bridge (this app's, an older one, or the VS Code extension's).
 func debugIsBridge(p debugProc) bool {
 	if len(p.argv) == 0 {
 		return false

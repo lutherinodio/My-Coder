@@ -135,7 +135,7 @@ fun dshApprovalItems(pending: List<DshPending>, backend: DshChatBackend, message
                 tool?.toolType == ai.antigem.domain.model.ToolType.EDIT_FILE -> tool.output.takeIf { it.isNotBlank() }?.lines()?.take(40)?.joinToString("\n")
                 else -> tool?.command?.takeIf { it.isNotBlank() && it != tool.filePath }
             },
-            // (the reason is AntiGem's own approval mode: the chip shows it)
+            // (the reason is My Coder's own approval mode: the chip shows it)
             reason = p.reason?.takeIf { !it.startsWith("Ask first") && !it.startsWith("Auto-accept edits") },
             primary = ApprovalChoice(L.dsh.chatUi.allowOnce) { backend.approve(p.key) },
             always = if (name.isBlank()) emptyList() else listOf(ApprovalChoice(L.dsh.chatUi.alwaysAllowTool(dshToolLabel(name)), L.dsh.chatUi.asksAgainInOtherChats) { backend.allowAlways(p.key) }),

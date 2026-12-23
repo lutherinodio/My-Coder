@@ -37,7 +37,7 @@ import kotlin.coroutines.resume
 import ai.antigem.i18n.L
 
 /**
- * Connect to PC: the agents run on a PC (the AntiGem bridge VS Code started there) and this app is a second screen for
+ * Connect to PC: the agents run on a PC (the My Coder bridge VS Code started there) and this app is a second screen for
  * the same chats. Inside, it is the app's Server mode through an SSH tunnel; this file only adds what makes it one tap:
  *
  *  - pairing: find the PC on the Wi-Fi (mDNS "_antigem-pc._tcp", only announced while VS Code shows "Connect phone"),
@@ -354,7 +354,7 @@ object PcConnect {
         }
 
         progress.step(L.settings.connections.exchange)
-        // "app": which AntiGem paired (release ai.antigem, debug ai.antidev can both be on one phone): the PC lists them apart
+        // "app": which My Coder paired (release ai.antigem, debug ai.antidev can both be on one phone): the PC lists them apart
         val box = PcPairingCrypto.seal(keys.phoneToPc, JSONObject()
             .put("phoneId", phoneId).put("phoneName", phoneName).put("publicKey", publicKey)
             .put("app", appContext?.packageName.orEmpty())

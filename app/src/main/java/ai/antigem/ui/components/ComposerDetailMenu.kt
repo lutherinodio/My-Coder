@@ -1,5 +1,5 @@
 // Adapted from Mangi-11/Eta 0fbbd4b, AgentChatModelControls.kt and
-// ChatStatsPopover.kt, 2026-12-16, GPL-3.0. AntiGem shares the sliders anchor.
+// ChatStatsPopover.kt, 2026-12-16, GPL-3.0. My Coder shares the sliders anchor.
 package ai.antigem.ui.components
 
 import ai.antigem.i18n.L

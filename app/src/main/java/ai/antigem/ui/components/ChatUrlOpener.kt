@@ -48,7 +48,7 @@ import ai.antigem.i18n.L
 import ai.antigem.ui.browser.BrowserSessionManager
 
 /**
- * Opens [url] inside AntiGem's built-in browser and switches to the Browser view.
+ * Opens [url] inside My Coder's built-in browser and switches to the Browser view.
  * Reuses the active tab if it is still a blank "New Tab", otherwise opens a new tab.
  */
 fun openUrlInBuiltInBrowser(

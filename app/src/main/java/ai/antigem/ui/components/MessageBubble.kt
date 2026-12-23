@@ -423,7 +423,7 @@ fun UserMessageBubble(
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
     // the prompt as it was sent, hidden parts included (for debugging)
     var showFullPrompt by remember { mutableStateOf(false) }
-    // how many hidden blocks AntiGem added to this prompt (memory, app context, an expanded command)
+    // how many hidden blocks My Coder added to this prompt (memory, app context, an expanded command)
     // (a plain search, no regex: a prompt with its context can be long, and this runs each time the bubble comes
     // back on screen)
     val contextBlocks = remember(message.sentContent) { message.sentContent?.let { countContextBlocks(it) } ?: 0 }
@@ -734,7 +734,7 @@ fun UserMessageBubble(
                     Icon(
                         imageVector = Icons.Outlined.Visibility,
                         contentDescription = L.components.messageBubble.viewFullPrompt,
-                        // coloured when AntiGem added context to this prompt
+                        // coloured when My Coder added context to this prompt
                         tint = if (contextBlocks > 0) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                         modifier = Modifier.size(16.dp)
                     )
@@ -1379,7 +1379,7 @@ private fun UserMessageDocumentItem(
  * A cost as money: "$0.22", "$0.0055"; a tiny one keeps its first two digits however small it is ("$0.000032",
  * "$0.00000041") instead of "$0.0000".
  */
-/** How many `<antigem-expansion` blocks (context AntiGem added) a sent prompt has. */
+/** How many `<antigem-expansion` blocks (context My Coder added) a sent prompt has. */
 internal fun countContextBlocks(sent: String): Int {
     val tag = "<antigem-expansion"
     var n = 0

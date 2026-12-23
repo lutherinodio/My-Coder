@@ -91,7 +91,7 @@ class FileLinkOpener internal constructor(private val context: Context, private 
         }
     }
 
-    /** A hidden folder anywhere in the path (~/.ssh, ~/.claude, .git…), or AntiGem's own data outside the home folder. */
+    /** A hidden folder anywhere in the path (~/.ssh, ~/.claude, .git…), or My Coder's own data outside the home folder. */
     private fun isPrivatePath(path: String): Boolean {
         val clean = path.removePrefix("file://").trimEnd('/')
         if (clean.split('/').dropLast(1).any { it.startsWith(".") && it != "." && it != ".." }) return true

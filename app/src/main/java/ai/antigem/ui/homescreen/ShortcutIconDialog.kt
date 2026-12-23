@@ -71,7 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The built-in icons: AntiGem's home-screen glyphs (white on the chosen color). */
+/** The built-in icons: My Coder's home-screen glyphs (white on the chosen color). */
 private val GLYPHS = listOf(
     R.drawable.ic_home_chat, R.drawable.ic_home_add_chat, R.drawable.ic_home_terminal, R.drawable.ic_home_code,
     R.drawable.ic_home_browser, R.drawable.ic_home_notes, R.drawable.ic_home_folder, R.drawable.ic_home_task,

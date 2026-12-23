@@ -552,7 +552,7 @@ class BrowserExtensionManager private constructor() {
     /** Loads a plugin the bridge just placed; if it fails to start, the bridge puts the previous files back. */
     private suspend fun activate(installed: BrowserExtension, previous: BrowserExtension?, shown: RepoPluginDetails? = null): BrowserExtension {
         // every install and update (Settings, a repository, an agent through the developer MCP) says what the plugin
-        // gets and needs the user's OK before it loads: a plugin runs with AntiGem's full access. No: files put back.
+        // gets and needs the user's OK before it loads: a plugin runs with My Coder's full access. No: files put back.
         // A repository install the user already approved in the details dialog (same plugin, nothing more) isn't asked twice.
         val ctx = appContext
         if (ctx != null && !approvedInDialog(installed, shown)) {

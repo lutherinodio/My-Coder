@@ -68,7 +68,7 @@ func Dial(paths []string) (io.ReadWriteCloser, string, error) {
 			}
 			name = strings.TrimSpace(string(b))
 			if !strings.HasPrefix(strings.ToLower(name), pipeNamePrefix) {
-				last = fmt.Errorf("%s does not name an AntiGem pipe", p)
+				last = fmt.Errorf("%s does not name an My Coder pipe", p)
 				continue
 			}
 		}

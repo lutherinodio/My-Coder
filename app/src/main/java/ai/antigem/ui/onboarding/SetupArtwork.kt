@@ -1,5 +1,5 @@
 // Mode preview layout adapted from Mangi-11/Eta 0fbbd4b,
-// screens/settings/AppearanceSettingsScreen.kt (GPL-3.0). Original AntiGem artwork.
+// screens/settings/AppearanceSettingsScreen.kt (GPL-3.0). Original My Coder artwork.
 package ai.antigem.ui.onboarding
 
 import ai.antigem.i18n.L

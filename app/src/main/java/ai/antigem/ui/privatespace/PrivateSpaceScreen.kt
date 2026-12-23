@@ -136,7 +136,7 @@ fun PrivateSpaceScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Warnings that something else on the phone touched Private Space: a chip key replaced, or PIN tries made past AntiGem's
+ * Warnings that something else on the phone touched Private Space: a chip key replaced, or PIN tries made past My Coder's
  * PIN pad. Shown on the lock screen and, after unlocking, above the list, until dismissed.
  */
 @Composable
@@ -537,7 +537,7 @@ private fun QuickCard(
     }
 }
 
-/** Pick a PIN (6+ digits) twice, on AntiGem's own PIN pad. */
+/** Pick a PIN (6+ digits) twice, on My Coder's own PIN pad. */
 @Composable
 private fun PinSetupDialog(onDismiss: () -> Unit, onPin: (String) -> Unit) {
     var first by remember { mutableStateOf<String?>(null) }

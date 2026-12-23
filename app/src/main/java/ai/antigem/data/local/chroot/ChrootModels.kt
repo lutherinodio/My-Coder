@@ -23,7 +23,7 @@ enum class ChrootDnsMode(val conf: String) {
     }
 }
 
-/** What happens to the chroot when AntiGem is exited (notification or drawer Exit). */
+/** What happens to the chroot when My Coder is exited (notification or drawer Exit). */
 enum class ChrootExitBehavior(private val labelText: () -> String, private val descriptionText: () -> String) {
     KEEP_RUNNING({ L.local.chrootModels.keepRunning }, { L.local.chrootModels.theBridgeAndTheAgentsKeep }),
     STOP_BRIDGE({ L.local.chrootModels.stopTheBridgeAndAgents }, { L.local.chrootModels.theChrootsMountsStaySoThe }),
@@ -35,7 +35,7 @@ enum class ChrootExitBehavior(private val labelText: () -> String, private val d
 /** A host folder shown inside the chroot. */
 data class ChrootBind(val source: String, val target: String, val readOnly: Boolean) {
     companion object {
-        /** AntiGem's Termux home (files/home: projects, configs, everything) inside the chroot at ~/antigem_home. */
+        /** My Coder's Termux home (files/home: projects, configs, everything) inside the chroot at ~/antigem_home. */
         fun termuxHome(context: android.content.Context, user: String) = ChrootBind(
             ai.antigem.data.local.LocalEnvironmentManager.getHomeDir(context).absolutePath, "/home/$user/antigem_home", false
         )
@@ -86,18 +86,18 @@ data class ChrootConfig(
     }
 }
 
-/** An installed rootfs AntiGem knows about. */
+/** An installed rootfs My Coder knows about. */
 data class ChrootInstall(
     val path: String,
     val name: String,
     val os: String,
     val arch: String,
     val user: String,
-    /** The normal user's uid inside the chroot: AntiGem's own uid; -1 when unknown (an install of the first version). */
+    /** The normal user's uid inside the chroot: My Coder's own uid; -1 when unknown (an install of the first version). */
     val uid: Int,
     val source: String,
     val createdAt: Long,
-    /** No AntiGem manifest yet: installed by the first chroot version (or another tool) and not adopted. */
+    /** No My Coder manifest yet: installed by the first chroot version (or another tool) and not adopted. */
     val legacy: Boolean
 ) {
     fun toJson(): JSONObject = JSONObject()
@@ -146,7 +146,7 @@ data class ChrootFound(
     /** Something is mounted in it (with nothing running: mounts an older launcher left behind). */
     val mounted: Boolean = running,
     val processes: Int = 0,
-    /** It carries its own settings (.antigem/chroot.conf): an AntiGem install or a backup of one. */
+    /** It carries its own settings (.antigem/chroot.conf): an My Coder install or a backup of one. */
     val hasConf: Boolean = false
 ) {
     val hasManifest: Boolean get() = manifest["ANTIGEM_MANIFEST"] == "1"

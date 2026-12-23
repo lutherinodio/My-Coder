@@ -1,4 +1,4 @@
-// AntiGem's full-screen reader uses the chat typography and controls adapted from
+// My Coder's full-screen reader uses the chat typography and controls adapted from
 // Mangi-11/Eta 0fbbd4b, ChatMessageItem.kt and SpeechControls.kt, 2026-12-16, GPL-3.0.
 package ai.antigem.ui.components
 

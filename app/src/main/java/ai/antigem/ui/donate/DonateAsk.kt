@@ -125,7 +125,7 @@ private fun ReplyWatcher(working: StateFlow<Boolean>, onDue: () -> Unit) {
 private enum class Step { ASK, LOVE, THANKS, LATER, BROKE, MEH }
 
 /**
- * The ask: the user's pet peeks over a bottom sheet. "Is AntiGem being good to you?" → only "Love it" goes on to the
+ * The ask: the user's pet peeks over a bottom sheet. "Is My Coder being good to you?" → only "Love it" goes on to the
  * donate step; the other answers are thanked and never asked again. Only its buttons close it (no Back, no tap outside).
  */
 @Composable

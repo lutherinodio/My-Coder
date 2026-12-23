@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import ai.antigem.theme.GeminiTheme
 
 /**
- * AntiGem's mini app installer, the way Android's package installer is for .apk files: tapping an .agapp in
- * WhatsApp, Telegram, Gmail, Files, a browser's downloads or AntiGem's own file explorer (or sharing one to
+ * My Coder's mini app installer, the way Android's package installer is for .apk files: tapping an .agapp in
+ * WhatsApp, Telegram, Gmail, Files, a browser's downloads or My Coder's own file explorer (or sharing one to
  * "Mini app") opens this over the app it came from: install / update screen, then Open / Done.
  */
 class MiniAppInstallActivity : SafeComponentActivity() {
@@ -45,7 +45,7 @@ class MiniAppInstallActivity : SafeComponentActivity() {
             else -> null
         }
         if (uri == null || (uri.scheme != "content" && uri.scheme != "file")) return null
-        // another app can't point the installer at AntiGem's own private files (file:// or AntiGem's own providers)
+        // another app can't point the installer at My Coder's own private files (file:// or My Coder's own providers)
         if (!ai.antigem.data.files.IncomingUriGuard.allowed(this, i, uri)) {
             ai.antigem.data.files.IncomingUriGuard.toastRefused(this)
             return null

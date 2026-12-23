@@ -162,7 +162,7 @@ private fun FloatingPet(
     }
     LaunchedEffect(art, tuning) { sim.poke() } // redraw now in the new look / pace
 
-    // Over other apps (PetFloating, Settings → Pets → Outside AntiGem) the pet floats on from where it is here, and
+    // Over other apps (PetFloating, Settings → Pets → Outside My Coder) the pet floats on from where it is here, and
     // back in the app this one takes over from where that one was, so it never jumps
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, sim) {
@@ -484,7 +484,7 @@ internal fun PetMenu(
     onNap: () -> Unit,
     onSettings: () -> Unit,
     onHide: () -> Unit,
-    /** Over other apps: the chat that needs the user, in AntiGem / in the floating window (null: not shown). */
+    /** Over other apps: the chat that needs the user, in My Coder / in the floating window (null: not shown). */
     onOpenChat: (() -> Unit)? = null,
     onFloat: (() -> Unit)? = null
 ) {

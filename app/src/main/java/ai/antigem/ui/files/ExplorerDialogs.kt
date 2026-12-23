@@ -267,11 +267,11 @@ internal fun openOptionsFor(entry: ExplorerEntry, ideAvailable: Boolean, content
     val textual = contentIsText ?: k.isTextual
     val ide = if (!ideAvailable) null else when {
         textual -> OpenOption(OpenChoice.IDE, Icons.Outlined.Code, L.files.explorerDialogs.codeEditor, L.files.explorerDialogs.editInTheIde, recommended = true)
-        // pictures and videos have AntiGem's own viewer and player
+        // pictures and videos have My Coder's own viewer and player
         k == FileKind.IMAGE || k == FileKind.VIDEO -> null
         else -> OpenOption(OpenChoice.IDE, Icons.Outlined.Code, L.files.explorerDialogs.codeEditor, L.files.explorerDialogs.notATextFileItMay, recommended = false, warn = true)
     }
-    // a mini app package goes to AntiGem's own installer (FileOpener), like an .apk to Android's
+    // a mini app package goes to My Coder's own installer (FileOpener), like an .apk to Android's
     val agapp = entry.name.endsWith(".agapp", ignoreCase = true)
     val external = OpenOption(
         OpenChoice.EXTERNAL,

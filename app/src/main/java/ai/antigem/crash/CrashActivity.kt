@@ -126,14 +126,14 @@ class CrashActivity : SafeComponentActivity() {
     }
 
     private fun copy(text: String): Boolean =
-        ai.antigem.data.clipboard.SafeClipboard.copy(this, "AntiGem crash report", text)
+        ai.antigem.data.clipboard.SafeClipboard.copy(this, "My Coder crash report", text)
 
     private fun share(text: String) {
         runCatching {
             startActivity(
                 Intent.createChooser(
                     Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "AntiGem crash report")
+                        .putExtra(Intent.EXTRA_SUBJECT, "My Coder crash report")
                         .putExtra(Intent.EXTRA_TEXT, text),
                     L.crash.activity.shareCrashReport
                 )

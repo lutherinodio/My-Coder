@@ -1,5 +1,5 @@
 // Scroll control adapted from Mangi-11/Eta 0fbbd4b, AgentChatBody.kt,
-// 2026-12-15, GPL-3.0. Keep AntiGem's position, opacity and idle preferences.
+// 2026-12-15, GPL-3.0. Keep My Coder's position, opacity and idle preferences.
 package ai.antigem.ui.chat
 
 import ai.antigem.data.preferences.JumpButtonConfig

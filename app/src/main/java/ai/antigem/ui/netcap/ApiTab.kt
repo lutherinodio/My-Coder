@@ -316,7 +316,7 @@ private fun ItemActions(item: ApiClient.Item, onDismiss: () -> Unit, ask: (Strin
             if (item.kind == "collection") row(Icons.Outlined.IosShare, L.netcap.api.exportPostman) {
                 val r = ApiClient.export(item.id, "postman")
                 val name = NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "${item.name}.postman_collection.json" }, "application/json")
-                AppToastHelper.showToast(L.netcap.ui.savedToDownloads("Download/AntiGem/Network/$name"))
+                AppToastHelper.showToast(L.netcap.ui.savedToDownloads("Download/My Coder/Network/$name"))
             }
             row(Icons.Outlined.FileDownload, L.netcap.api.importHere) { host.navigate(NetDest.ApiImport(item.id)) }
         }

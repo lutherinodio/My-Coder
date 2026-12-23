@@ -587,7 +587,7 @@ object LocalServerManager {
         ai.antigem.data.adb.DeviceAccess.ensureTerminalCommands(appContext)
         // after an app update the package hooks and the dpkg wrapper are refreshed here too, not only in a new terminal
         TermuxRelocation.ensurePackageHooks(appContext)
-        // termux-* commands: AntiGem's dispatcher; then the default packages (termux-api, which provides the commands, and ripgrep)
+        // termux-* commands: My Coder's dispatcher; then the default packages (termux-api, which provides the commands, and ripgrep)
         LocalEnvironmentManager.ensureTermuxApiDispatcher(appContext)
         LocalEnvironmentManager.ensureDefaultPackages(appContext)
 
@@ -644,7 +644,7 @@ object LocalServerManager {
 
     /**
      * The Ubuntu chroot: mounts it, puts this app's Linux bridge into it and starts the bridge there detached, so the
-     * exit setting can keep it working while AntiGem is closed. A bridge still running from before (closed with
+     * exit setting can keep it working while My Coder is closed. A bridge still running from before (closed with
      * "Keep running") is kept when it is this app's bridge, so agents at work are not interrupted.
      * The Server Runner terminal follows the bridge's log.
      */

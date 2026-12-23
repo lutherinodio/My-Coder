@@ -145,7 +145,7 @@ internal fun NeedRow(item: TeamNeeds.Item) {
 }
 
 /**
- * Work left from before AntiGem closed (a killed app, a cut turn): nothing runs by itself after a restart; the user
+ * Work left from before My Coder closed (a killed app, a cut turn): nothing runs by itself after a restart; the user
  * picks Continue or Drop (docs/teams/02-runtime.md § Background). Shown only when something waits.
  */
 @Composable

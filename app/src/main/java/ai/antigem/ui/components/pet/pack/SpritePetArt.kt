@@ -56,7 +56,7 @@ internal object WorkMode {
 
 /*
  * A picture pet: PetSim stays the brain (gestures, moods, tricks, sleep, the agent's state, rest/wake power rules) and
- * this draws one atlas cell per frame, chosen by dsh-Go's state reduction plus AntiGem's own moves.
+ * this draws one atlas cell per frame, chosen by dsh-Go's state reduction plus My Coder's own moves.
  *
  * Power: the picture only changes when its frame does, so between changes the frame loop parks (zero CPU) until the
  * next change ([msUntilChange]); idle holds a still frame once the pet "goes still" (Settings), busy states follow the
@@ -164,7 +164,7 @@ internal class SpritePetArt(
     private val poolWeight = pool.sumOf { it.weight }
 
     private fun autoMotion(): PackMotion {
-        // one picture (an AI-made or single-image pet): AntiGem's own body motion brings it to life
+        // one picture (an AI-made or single-image pet): My Coder's own body motion brings it to life
         val single = (idx.anims[m.idle.name]?.frames?.size ?: 1) <= 1
         return if (single) PackMotion(bob = 1f, breathe = 1f, squash = 1f, tilt = 1f, spin = true, shadow = 1f, size = 1f)
         else PackMotion(bob = 0f, breathe = 0f, squash = 0.5f, tilt = 0.7f, spin = false, shadow = 0f, size = 1f)
@@ -232,7 +232,7 @@ internal class SpritePetArt(
 
     override fun msUntilChange(s: PetSim): Long = wakeIn
 
-    /** Packs draw their own working look; only a pack without one gets AntiGem's sparkles. */
+    /** Packs draw their own working look; only a pack without one gets My Coder's sparkles. */
     override fun workTick(s: PetSim) {
         if (m.states[PackStates.THINKING].isNullOrEmpty() && m.states[PackStates.WORKING].isNullOrEmpty()) super.workTick(s)
     }

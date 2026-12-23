@@ -235,7 +235,7 @@ fun GeminiTheme(
     val selectionHost = remember(context) { AndroidUiSelectionHost(context) }
     val surfaceConfig = ModernUi.surfaceConfig(available = ModernUi.effectsAvailable(view))
     CompositionLocalProvider(
-        // AntiGem owns the window insets listeners, including IME animation callbacks.
+        // My Coder owns the window insets listeners, including IME animation callbacks.
         top.yukonga.miuix.kmp.theme.LocalDisplayCutoutFixEnabled provides false,
         LocalBaseScheme provides base,
         LocalChatScheme provides chat,

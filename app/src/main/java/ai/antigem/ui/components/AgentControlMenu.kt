@@ -1,4 +1,4 @@
-// AntiGem's agent controls use the anchor, press and selection patterns of
+// My Coder's agent controls use the anchor, press and selection patterns of
 // Mangi-11/Eta 0fbbd4b, AgentChatInputBar.kt, 2026-12-15, GPL-3.0.
 package ai.antigem.ui.components
 

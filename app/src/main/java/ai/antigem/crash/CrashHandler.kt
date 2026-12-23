@@ -66,7 +66,7 @@ object CrashHandler {
         val rt = Runtime.getRuntime()
         val mb = 1024 * 1024
         val report = buildString {
-            appendLine("AntiGem crash report")
+            appendLine("My Coder crash report")
             appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())}")
             appendLine("App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.APPLICATION_ID} ${BuildConfig.BUILD_TYPE}")
             // which release APK it is (normal, -chroot or -x86_64): each has its own R8 mapping
@@ -79,7 +79,7 @@ object CrashHandler {
             // the Ubuntu chroot is the runtime right now (a chroot APK can run the normal Termux one too)
             val chrootOn = runCatching { ChrootManager.isActive(context).toString() }.getOrDefault("unknown")
             appendLine("isChrootEnabled: $chrootOn")
-            // app_webview, or a spare one while an old AntiGem process stuck closing holds it (WebViewDataDir)
+            // app_webview, or a spare one while an old My Coder process stuck closing holds it (WebViewDataDir)
             appendLine("WebView folder: ${ai.antigem.ui.browser.WebViewDataDir.folder}")
             appendLine("Package: ${context.packageName}")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
