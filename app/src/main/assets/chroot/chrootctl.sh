@@ -245,7 +245,7 @@ sdcard_link() {
     t="$ROOT/sdcard"
     if [ -L "$t" ]; then
         [ "$(readlink "$t")" = "$SDCARD_LINK" ] && return 0
-        echo "$t is a symlink AntiGem did not make: leaving it" >&2
+        echo "$t is a symlink My Coder did not make: leaving it" >&2
         return 1
     fi
     if [ -d "$t" ]; then
@@ -258,7 +258,7 @@ sdcard_link() {
 sdcard_bind() {
     t="$ROOT/sdcard"
     if [ -L "$t" ]; then
-        [ "$(readlink "$t")" = "$SDCARD_LINK" ] || { echo "$t is a symlink AntiGem did not make: not mounting /sdcard" >&2; return 0; }
+        [ "$(readlink "$t")" = "$SDCARD_LINK" ] || { echo "$t is a symlink My Coder did not make: not mounting /sdcard" >&2; return 0; }
         rm -f "$t"
     fi
     src=$(sdcard_source)

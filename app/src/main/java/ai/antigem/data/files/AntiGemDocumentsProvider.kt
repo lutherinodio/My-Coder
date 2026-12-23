@@ -291,7 +291,7 @@ class AntiGemDocumentsProvider : DocumentsProvider() {
                 c.newRow()
                     .add(Root.COLUMN_ROOT_ID, ROOT_HOME)
                     .add(Root.COLUMN_DOCUMENT_ID, "$ROOT_HOME:")
-                    .add(Root.COLUMN_TITLE, "AntiGem")
+                    .add(Root.COLUMN_TITLE, "My Coder")
                     .add(Root.COLUMN_SUMMARY, L.files.antiGemDocumentsProvider.homeFolder)
                     .add(Root.COLUMN_FLAGS, flags)
                     .add(Root.COLUMN_ICON, icon)
