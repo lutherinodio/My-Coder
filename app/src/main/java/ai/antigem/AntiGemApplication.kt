@@ -45,9 +45,9 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
             // smaller share (DeviceMemory): chat screenshots are heavy on a 4 GB device.
             .memoryCache {
                 val share = when (ai.antigem.data.files.DeviceMemory.tier(this)) {
-                    ai.antigem.data.files.DeviceMemory.Tier.SMALL -> 0.06f
-                    ai.antigem.data.files.DeviceMemory.Tier.MEDIUM -> 0.10f
-                    ai.antigem.data.files.DeviceMemory.Tier.FULL -> 0.15f
+                    ai.antigem.data.files.DeviceMemory.Tier.SMALL -> 0.06
+                    ai.antigem.data.files.DeviceMemory.Tier.MEDIUM -> 0.10
+                    ai.antigem.data.files.DeviceMemory.Tier.FULL -> 0.15
                 }
                 coil.memory.MemoryCache.Builder(this).maxSizePercent(share).build()
             }

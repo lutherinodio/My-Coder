@@ -224,8 +224,9 @@ private fun PackageChoices(plan: LocalInstallerState.Packages) {
             if (core) {
                 Text(texts.zsh, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
             } else {
+                val setupContext = androidx.compose.ui.platform.LocalContext.current
                 TextButton(onClick = { select(TermuxTool.required) }) { Text(texts.coreOnly) }
-                TextButton(onClick = { select(TermuxTool.recommendedFor(androidx.compose.ui.platform.LocalContext.current)) }) { Text(texts.reset) }
+                TextButton(onClick = { select(TermuxTool.recommendedFor(setupContext)) }) { Text(texts.reset) }
             }
         }
     }

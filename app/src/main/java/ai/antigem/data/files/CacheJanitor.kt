@@ -34,8 +34,8 @@ object CacheJanitor {
         }
         // Update APKs sit as single files in cacheDir's root (no folder of their own): sweep abandoned ones
         // (a download interrupted after install, or an install that never came).
-        File(context.cacheDir).listFiles { f -> f.name.startsWith("antiGem_update_") && f.name.endsWith(".apk") }?.forEach {
-            if (it.lastModified() < now - MAX_AGE_MS) it.delete()
+        context.cacheDir.listFiles()?.forEach {
+            if (it.name.startsWith("antiGem_update_") && it.name.endsWith(".apk") && it.lastModified() < now - MAX_AGE_MS) it.delete()
         }
     }
 

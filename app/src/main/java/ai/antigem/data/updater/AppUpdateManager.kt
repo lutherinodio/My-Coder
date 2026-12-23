@@ -224,7 +224,7 @@ class AppUpdateManager(private val context: Context) {
             val targetDir = context.cacheDir
             // previous attempts leave their APK behind (Android's installer copies the file itself, so an old one is
             // never reused): one update download at a time
-            targetDir.listFiles { f -> f.name.startsWith("antiGem_update_") && f.name.endsWith(".apk") }?.forEach { it.delete() }
+            targetDir.listFiles()?.forEach { if (it.name.startsWith("antiGem_update_") && it.name.endsWith(".apk")) it.delete() }
             // the APK, and Android's installer copies it once more while it installs
             if (totalBytes > 0) {
                 StorageSpace.shortage(targetDir, totalBytes * 2 + StorageSpace.MARGIN_BYTES, L.updater.appUpdateManager.theUpdate)?.let {
