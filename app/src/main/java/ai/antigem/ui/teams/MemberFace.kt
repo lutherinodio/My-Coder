@@ -49,7 +49,7 @@ fun MemberFace(member: Member, size: Dp, state: FaceState = FaceState.READY, mod
     ) {
         FaceArt(member.look, size, member.name)
         if (state == FaceState.CANT_WORK) {
-            Box(Modifier.align(Alignment.BottomEnd).size(size / 3.2f).clip(CircleShape).background(Color(0xFFF59E0B)), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.BottomEnd).size(size / 3.2f).clip(CircleShape).background(TeamsAccent), contentAlignment = Alignment.Center) {
                 Text("!", fontSize = (size.value / 5).sp, color = Color.White)
             }
         }

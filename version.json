@@ -45,12 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 182,
-    "version_name": "3.0.0-beta.11",
+    "version_code": 183,
+    "version_name": "3.0.0-beta.12",
     "changelog": [
-      "My Agent can schedule work by itself: jarvis_schedule_create / list / remove / toggle — “check the build every 30 minutes” or a daily review at a fixed time. When a task comes due it arrives as a message and the agent does the work and reports; tasks survive restarts and pause/resume",
-      "NVIDIA NIM (integrate.api.nvidia.com) made cheaper and steadier: a search over a stored index now reuses the saved vectors instead of re-embedding every passage (one query call instead of hundreds), repeated queries hit an embedding cache, and rate limits are retried honoring Retry-After with jittered backoff",
-      "Search provider: results are cached for 5 minutes, duplicate URLs are dropped, and 429s honor Retry-After"
+      "Appearance polish from the UI audit: the My Agent orb and panel glass now follow your theme — pure-black themes get black glass, Monet and Eta hues come through (light themes keep the dark HUD, which floats over other apps); the attention banner uses the theme's warning/success colors instead of fixed hex values; the Teams “can't work” badge reuses the shared Teams accent"
     ]
   },
   "alpha": {

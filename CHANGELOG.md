@@ -7,7 +7,11 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
-## 3.0.0-beta.11 (beta)
+## 3.0.0-beta.12 (beta)
+
+1. Appearance polish from the UI audit: the My Agent orb and panel glass now follow your theme — pure-black themes get black glass, Monet and Eta hues come through (light themes keep the dark HUD, which floats over other apps); the attention banner uses the theme's warning/success colors instead of fixed hex values; the Teams “can't work” badge reuses the shared Teams accent
+
+## 3.0.0-beta.11 (beta) · 2026-12-25
 
 1. My Agent can schedule work by itself: jarvis_schedule_create / list / remove / toggle — “check the build every 30 minutes” or a daily review at a fixed time. When a task comes due it arrives as a message and the agent does the work and reports; tasks survive restarts and pause/resume
 2. NVIDIA NIM (integrate.api.nvidia.com) made cheaper and steadier: a search over a stored index now reuses the saved vectors instead of re-embedding every passage (one query call instead of hundreds), repeated queries hit an embedding cache, and rate limits are retried honoring Retry-After with jittered backoff

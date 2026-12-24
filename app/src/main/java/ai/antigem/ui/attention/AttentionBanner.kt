@@ -103,8 +103,8 @@ private fun BannerCard(b: AgentNotifier.Banner) {
         }
     }
     val accent = when (b.kind) {
-        AgentNotifier.BannerKind.NEEDS -> Color(0xFFF5A524)
-        AgentNotifier.BannerKind.DONE -> Color(0xFF3CB371)
+        AgentNotifier.BannerKind.NEEDS -> ai.antigem.theme.AppColors.warning
+        AgentNotifier.BannerKind.DONE -> ai.antigem.theme.AppColors.success
         AgentNotifier.BannerKind.FAILED -> MaterialTheme.colorScheme.error
     }
     val icon = when (b.kind) {

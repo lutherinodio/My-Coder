@@ -18,11 +18,10 @@ review; ~15 side-tracks pending the same.
    vs `SettingsCorner = 16.dp` (`settings/components/SettingsCards.kt:23`) and the chat composer's 24 dp
 3. ~110 raw `fontSize =` literals across `ui/` (13/11/12/13.5 sp dominate) vs the shared scale in
    `theme/ChatType.kt:55-60`
-4. `attention/AttentionBanner.kt:106-107` hardcoded `#F5A524`/`#3CB371` accents while
-   `theme/ThemeState.kt:119-120` defines theme `warning`/`success`
+4. FIXED (beta.12): AttentionBanner now uses AppColors.warning/success
 5. `claude/ClaudeChatControls.kt:103-107` hardcoded plan-group accents in the model menu
-6. `jarvis/JarvisOverlay.kt:93-101` (+ `JarvisPanel.kt:99`, `JarvisQuickSettings.kt:199`) use a fully
-   private hardcoded dark palette; ignore the Eta scheme, Monet and pure-black
+6. PARTIALLY FIXED (beta.12): the overlay/panel glass is now theme-derived (pure-black gets black
+   glass, Monet hues come through); the phase accents (Cyan/Violet/Green) stay fixed by design
 7. Recording/live indicators bypass the theme: `components/MarkdownContent.kt:1707,1807`,
    `browser/BrowserScreen.kt:1831,1840`, `components/FloatingVideoPlayerOverlay.kt:99,139,182,277`
 8. `components/ComposerEditor.kt:87` hardcoded light-fill hack when `surfaceContainer == surface`

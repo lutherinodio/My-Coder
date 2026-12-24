@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -97,8 +99,27 @@ internal val Pink = Color(0xFFEC4899)
 internal val Green = Color(0xFF22C55E)
 internal val Amber = Color(0xFFF59E0B)
 internal val Danger = Color(0xFFEF4444)
-internal val GlassTop = Color(0xF2162033)
-internal val GlassBottom = Color(0xF20A0F1C)
+
+/** The navy glass of the default theme (kept for light themes, where a dark HUD floats over any app). */
+private val GlassTopDefault = Color(0xF2162033)
+private val GlassBottomDefault = Color(0xF20A0F1C)
+
+/**
+ * The HUD stays dark on purpose (it floats over other apps and readouts must stay readable), but the glass
+ * follows the theme's own dark surfaces: pure-black themes get black glass, Monet and Eta hues come through,
+ * and only on light themes does it fall back to the default navy.
+ */
+@Composable
+internal fun glassTopColor(): Color {
+    val base = MaterialTheme.colorScheme.surfaceContainerHighest
+    return if (base.luminance() < 0.25f) base.copy(alpha = 0.95f) else GlassTopDefault
+}
+
+@Composable
+internal fun glassBottomColor(): Color {
+    val base = MaterialTheme.colorScheme.surfaceContainer
+    return if (base.luminance() < 0.2f) base.copy(alpha = 0.96f) else GlassBottomDefault
+}
 
 internal fun accentOf(p: Phase) = when (p) {
     Phase.THINKING -> Violet
@@ -350,7 +371,7 @@ internal fun ActivityCard(
         Modifier
             .widthIn(min = 220.dp, max = 340.dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(GlassTop, GlassBottom)))
+            .background(Brush.verticalGradient(listOf(glassTopColor(), glassBottomColor())))
             .border(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.7f), Color.White.copy(alpha = 0.05f), accent.copy(alpha = 0.25f))), shape)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -430,7 +451,7 @@ internal fun StatusPill(phase: Phase, steps: List<JarvisController.Step>) {
         Modifier
             .widthIn(max = 300.dp)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(GlassTop, GlassBottom)))
+            .background(Brush.horizontalGradient(listOf(glassTopColor(), glassBottomColor())))
             .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(50))
             .clickable(role = Role.Button, onClickLabel = L.jarvis.overlay.openPanel) { JarvisController.panelOpen.value = true }
             .padding(start = 12.dp, end = if (phase == Phase.THINKING) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
