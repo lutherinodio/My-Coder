@@ -1,0 +1,121 @@
+// Custom search provider for agents: SearxNG, Brave Search API, or any OpenAI-style JSON search endpoint.
+// Config lives in a local 0600 file or SEARCH_* environment variables; API keys are never logged or returned.
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+export const SEARCH_DEFAULTS = {
+  provider: 'searxng', // 'searxng' | 'brave' | 'custom'
+  base_url: '',
+  api_key: '',
+  max_results: 8,
+  allowed_hosts: [],
+};
+
+export class SearchService {
+  constructor(stateRoot) {
+    this.stateRoot = stateRoot;
+    this.configPath = path.join(stateRoot, 'search.json');
+  }
+
+  config() {
+    let saved = {};
+    try { saved = JSON.parse(fs.readFileSync(this.configPath, 'utf8')); } catch {}
+    return {
+      provider: process.env.SEARCH_PROVIDER || saved.provider || SEARCH_DEFAULTS.provider,
+      base_url: process.env.SEARCH_BASE_URL || saved.base_url || SEARCH_DEFAULTS.base_url,
+      api_key: process.env.SEARCH_API_KEY || saved.api_key || SEARCH_DEFAULTS.api_key,
+      max_results: Number(process.env.SEARCH_MAX_RESULTS || saved.max_results || SEARCH_DEFAULTS.max_results),
+      allowed_hosts: process.env.SEARCH_ALLOWED_HOSTS
+        ? process.env.SEARCH_ALLOWED_HOSTS.split(',').map(s => s.trim()).filter(Boolean)
+        : (Array.isArray(saved.allowed_hosts) ? saved.allowed_hosts : []),
+    };
+  }
+
+  configure(patch = {}) {
+    const c = this.config();
+    const provider = ['searxng', 'brave', 'custom'].includes(patch.provider) ? patch.provider : c.provider;
+    const next = {
+      provider,
+      base_url: typeof patch.base_url === 'string' && /^https?:\/\//.test(patch.base_url) ? patch.base_url.replace(/\/+$/, '') : c.base_url,
+      api_key: typeof patch.api_key === 'string' && patch.api_key.trim() ? patch.api_key.trim() : c.api_key,
+      max_results: Number.isFinite(Number(patch.max_results)) ? Math.min(20, Math.max(1, Number(patch.max_results))) : c.max_results,
+      allowed_hosts: Array.isArray(patch.allowed_hosts) ? patch.allowed_hosts.map(String).filter(Boolean) : c.allowed_hosts,
+    };
+    fs.mkdirSync(this.stateRoot, { recursive: true, mode: 0o700 });
+    const tmp = this.configPath + '.' + randomUUID() + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(next), { mode: 0o600 });
+    fs.renameSync(tmp, this.configPath);
+    try { fs.chmodSync(this.configPath, 0o600); } catch {}
+    return this.status();
+  }
+
+  status() {
+    const c = this.config();
+    return {
+      configured: !!c.base_url,
+      provider: c.provider,
+      base_url: c.base_url,
+      key_hint: c.api_key ? '…' + c.api_key.slice(-4) : '',
+      max_results: c.max_results,
+      allowed_hosts: c.allowed_hosts,
+    };
+  }
+
+  /**
+   * Normalize results from a provider into { title, url, snippet }.
+   * Never returns raw provider errors containing the API key.
+   */
+  async search(query, maxResults) {
+    const c = this.config();
+    const q = String(query || '').trim();
+    if (!q) throw new Error('query is required');
+    if (!c.base_url && c.provider !== 'brave') throw new Error('Search provider is not configured: call platform_search_configure with base_url');
+    const limit = Math.min(20, Math.max(1, Number(maxResults) || c.max_results));
+    let url, headers = { Accept: 'application/json' };
+
+    if (c.provider === 'searxng') {
+      url = new URL(c.base_url.replace(/\/+$/, '') + '/search');
+      url.searchParams.set('q', q);
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('language', 'en');
+      if (c.api_key) headers.Authorization = 'Bearer ' + c.api_key;
+    } else if (c.provider === 'brave') {
+      url = new URL(c.base_url || 'https://api.search.brave.com/res/v1/web/search');
+      url.searchParams.set('q', q);
+      url.searchParams.set('count', String(limit));
+      if (c.api_key) headers['X-Subscription-Token'] = c.api_key;
+    } else {
+      url = new URL(c.base_url);
+    }
+
+    const response = await fetch(url, {
+      method: c.provider === 'custom' ? 'POST' : 'GET',
+      headers: c.provider === 'custom' ? { ...headers, 'Content-Type': 'application/json', ...(c.api_key ? { Authorization: 'Bearer ' + c.api_key } : {}) } : headers,
+      body: c.provider === 'custom' ? JSON.stringify({ query: q, max_results: limit }) : undefined,
+      signal: AbortSignal.timeout(30000),
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch {}
+    if (!response.ok) throw new Error(`Search provider HTTP ${response.status}: ${(data?.error?.message || data?.message || text.slice(0, 200)).replaceAll(c.api_key, '[redacted]')}`);
+
+    const rows = c.provider === 'brave' ? (data?.web?.results || []) : (Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []));
+    const results = rows.map(r => ({
+      title: String(r?.title || r?.name || ''),
+      url: String(r?.url || r?.link || ''),
+      snippet: String(r?.snippet || r?.content || r?.description || ''),
+    })).filter(r => r.url && /^https?:\/\//.test(r.url)).slice(0, limit);
+    return { query: q, provider: c.provider, results };
+  }
+
+  /** Strip HTML to readable text with a hard cap, for agent research without raw markup. */
+  static readableText(html, maxChars = 12000) {
+    return String(html || '')
+      .replace(/<(script|style|noscript|svg|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, maxChars);
+  }
+}

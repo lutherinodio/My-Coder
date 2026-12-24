@@ -137,3 +137,15 @@ capabilities through `nvidia.mjs`, using `NVIDIA_API_KEY` from the environment o
   (default `nvidia/nemotron-3.5-embed-1b`, `input_type` query or passage)
 - `platform_index` — embed and save a local passage index for offline cosine search
 - `platform_semantic_search` — rank indexed (or inline) passages by cosine similarity
+
+## Custom search provider tools
+
+A configurable search provider lives in `search.mjs` (config in a local 0600 `search.json` or
+`SEARCH_*` env vars; keys never returned):
+
+- `platform_search_status` — provider, base URL, key hint, max results
+- `platform_search_configure` — set `provider` (`searxng`, `brave`, `custom`), `base_url`,
+  `api_key`, `max_results`, `allowed_hosts`
+- `platform_search` — normalized `{ title, url, snippet }` results; supports `site:` / `-term`
+  where the provider does
+- `platform_read_url` — SSRF-pinned fetch of a result URL with HTML stripped to readable text

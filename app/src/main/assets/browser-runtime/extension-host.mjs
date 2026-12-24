@@ -14,6 +14,7 @@ import { createChromePolyfill } from './chrome-polyfill.mjs';
 import { BrowserAPI, matches, safeFile } from './browser-api.mjs';
 import { SKILL_TOOL_NAMES, listSkills, skillTools, callSkillTool, skillInstructions } from './skills.mjs';
 import { NvidiaService } from './nvidia.mjs';
+import { SearchService } from './search.mjs';
 
 const ROOT = path.join(homedir(), 'extensions');
 const MCP_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']);
@@ -30,6 +31,7 @@ export class ExtensionHost {
     this.browser = new BrowserAPI(this); this.sequence = 0; this.downloads = new Map(); this.downloadCounter = 0; this.closed = false; this.polling = false; this.disabledIds = new Set();
     this.stateRoot = options.stateRoot || path.join(this.options.root, '.antigem-state'); this.server = null;
     this.nvidia = new NvidiaService(this.stateRoot);
+    this.search = new SearchService(this.stateRoot);
   }
   recordLog(extensionId,level,args){const message=args.map(value=>{if(value?.stack)return value.stack;try{return typeof value==='string'?value:JSON.stringify(value)??String(value);}catch{return String(value);}}).join(' ').slice(0,8000);this.logs.push({extension_id:extensionId,time:Date.now(),level,message});if(this.logs.length>500)this.logs.splice(0,this.logs.length-500);}
   resourceBase(ext) { return `${this.baseUrl || `http://127.0.0.1:${this.options.hostPort}`}/extension/${ext.resourceToken}/`; }
@@ -464,7 +466,11 @@ export class ExtensionHost {
         { name: 'platform_decide', description: 'Ask the NVIDIA decision model for a short deterministic answer or a choice from allowed options.', inputSchema: { type: 'object', properties: { prompt: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, system: { type: 'string' }, max_tokens: { type: 'integer' } }, required: ['prompt'] } },
         { name: 'platform_embed', description: 'Get a text embedding from the NVIDIA embedding model (input_type query or passage).', inputSchema: { type: 'object', properties: { text: { type: 'string' }, input_type: { type: 'string', enum: ['query', 'passage'] } }, required: ['text'] } },
         { name: 'platform_index', description: 'Embed and save a local passage index for semantic search.', inputSchema: { type: 'object', properties: { documents: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' } } } } }, required: ['documents'] } },
-        { name: 'platform_semantic_search', description: 'Rank passages by cosine similarity using NVIDIA embeddings (uses the saved index or inline passages).', inputSchema: { type: 'object', properties: { query: { type: 'string' }, k: { type: 'integer' }, passages: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' } } } } }, required: ['query'] } }
+        { name: 'platform_semantic_search', description: 'Rank passages by cosine similarity using NVIDIA embeddings (uses the saved index or inline passages).', inputSchema: { type: 'object', properties: { query: { type: 'string' }, k: { type: 'integer' }, passages: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' } } } } }, required: ['query'] } },
+        { name: 'platform_search_status', description: 'Report the configured custom search provider (provider, base URL, key hint, max results). Never returns the key.', inputSchema: { type: 'object', properties: {} } },
+        { name: 'platform_search_configure', description: 'Configure the custom search provider (searxng, brave, or custom JSON endpoint; API key saved locally mode 0600).', inputSchema: { type: 'object', properties: { provider: { type: 'string', enum: ['searxng', 'brave', 'custom'] }, base_url: { type: 'string' }, api_key: { type: 'string' }, max_results: { type: 'integer' }, allowed_hosts: { type: 'array', items: { type: 'string' } } } } },
+        { name: 'platform_search', description: 'Search the web through the configured custom provider (site:, -term operators where supported).', inputSchema: { type: 'object', properties: { query: { type: 'string' }, max_results: { type: 'integer' } }, required: ['query'] } },
+        { name: 'platform_read_url', description: 'Fetch a URL through the SSRF-pinned host client and return readable plain text (for reading search results).', inputSchema: { type: 'object', properties: { url: { type: 'string' }, max_chars: { type: 'integer' } }, required: ['url'] } }
       );
     }
     return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name)));
@@ -501,6 +507,18 @@ export class ExtensionHost {
       if (name === 'platform_embed') return this.nvidia.embed(args?.text, args?.input_type);
       if (name === 'platform_index') return this.nvidia.index(args?.documents);
       if (name === 'platform_semantic_search') return this.nvidia.search(args || {});
+      if (name === 'platform_search_status') return this.search.status();
+      if (name === 'platform_search_configure') return this.search.configure(args || {});
+      if (name === 'platform_search') return this.search.search(args?.query, args?.max_results);
+      if (name === 'platform_read_url') {
+        // Agent-facing read: keep SSRF pinning and fetch_allow_hosts, but don't require the
+        // extension's own networkFetch permission to read results from platform_search.
+        const fetchCtx = { extension: { ...agentExt, manifest: { ...agentExt.manifest, permissions: [...(agentExt.manifest.permissions || []), 'networkFetch'] } } };
+        const response = await this.nativeFetch(fetchCtx, { url: args?.url, maxBytes: 2 * 1024 * 1024 });
+        if (!response.ok) throw new Error(`Read URL HTTP ${response.status}`);
+        const html = response.body.toString('utf8');
+        return { url: args.url, status: response.status, text: SearchService.readableText(html, args?.max_chars || 12000) };
+      }
     }
     if (SKILL_TOOL_NAMES.includes(name) && !this.toolRegistry.has(JSON.stringify([extensionId, name])) && this.skillTools(extensionId).length) return callSkillTool(this.extensions.get(extensionId).dir, name, args);
     const entry = this.toolRegistry.get(JSON.stringify([extensionId, name]));
