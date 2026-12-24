@@ -58,6 +58,7 @@ object GlobalContext {
         val p = context.applicationContext.getSharedPreferences("global_context", Context.MODE_PRIVATE)
         PromptVariables.init(context, p)
         filesDir = context.applicationContext.filesDir.absolutePath
+        ai.antigem.data.github.GitHubManager.init(context)
         ai.antigem.data.render.RenderBundle.init(context)
         _builtInEnabled.value = p.getBoolean("builtin_enabled", true)
         _entries.value = runCatching {
@@ -186,6 +187,11 @@ object GlobalContext {
 
     private fun firstAppBody(): String = buildList {
         if (_builtInEnabled.value) add(builtInText())
+        // Settings → Account: the signed-in GitHub profile is the user's name here.
+        ai.antigem.data.github.GitHubManager.state.value.account?.let { account ->
+            add("## Your profile\n- ${account.name ?: account.login} (GitHub @${account.login})" +
+                (account.bio?.takeIf { it.isNotBlank() }?.let { "\n- Bio: $it" } ?: "") + "\n")
+        }
         // Settings → STEM & diagrams: the extra blocks this chat renders (normal chats only, not Jarvis)
         ai.antigem.data.render.RenderBundle.promptSection(canReadFiles = canReadAppFiles)?.let { add(it) }
         // Settings → Language → AI replies: sent even with the built-in context off

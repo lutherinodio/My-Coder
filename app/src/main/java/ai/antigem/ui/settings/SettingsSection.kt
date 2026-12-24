@@ -22,6 +22,7 @@ internal val AgentKind.settingsSection: SettingsSection
  */
 enum class SettingsSection(private val titleText: () -> String, private val subtitleText: () -> String) {
     MAIN({ L.common.settings }, { L.settings.dialog.configureYourAntigemExperience }),
+    ACCOUNT({ L.settings.account.title }, { L.settings.account.subtitle }),
     CHAT_NAVIGATION({ L.settings.home.chat }, { L.settings.home.chatHint }),
     READ_ALOUD({ L.components.readAloud.readAloud }, { L.speech.chatHint }),
     MESSAGE_DETAILS({ L.settings.personal.messageDetails }, { L.settings.personal.messageDetailsHint }),
@@ -273,6 +274,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
         STEM_BUNDLE, STEM_INSTRUCTIONS -> STEM_RENDERING
         MESSAGE_QUEUE, STEM_RENDERING, FLOATING_PILLS, BOTTOM_NAVIGATION -> CHAT_NAVIGATION
         ANTIGRAVITY, CLAUDE, OPENCODE, CODEX, DSH, LOCAL, AGENT_SELECTION -> AGENTS
+        ACCOUNT -> MAIN
         SERVERS, CONNECT_PC, GITHUB, GITLAB -> CONNECTIONS
         ADB_CONNECT, ANDROID_AUTOMATION, NETWORK_INTERCEPTOR, REA, ANDROID_DEV -> DEVICE_TOOLS
         WEBVIEW_EXTENSIONS, SLASH_COMMANDS, AGENT_TOOLS -> EXTENSIONS

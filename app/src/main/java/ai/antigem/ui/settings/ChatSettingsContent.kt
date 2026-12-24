@@ -213,6 +213,7 @@ internal fun ChatSettingsContent(
                     LegacyCardColumn { ai.antigem.ui.homescreen.HomeScreenSettingsCard(section, nav::open) }
                 FILE_PICKER -> LegacyCardColumn { ai.antigem.ui.files.FilePickerSettingsCard() }
                 UTILITIES -> Unit // Empty compatibility ID, excluded by SettingsAvailability.
+                ACCOUNT -> AccountScreen(section, nav::open)
                 GITHUB, GITHUB_ACCOUNT, GITHUB_IDENTITY, GITHUB_REPOS -> GitHubScreen(section, nav::open) { project ->
                     if (nav.visit.id != visit.id || nav.searchOpen) return@GitHubScreen
                     IdeDaemonManager.setActiveProject(project)
