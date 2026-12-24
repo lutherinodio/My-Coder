@@ -1,5 +1,7 @@
 # My Coder
 
+[![License](https://img.shields.io/badge/license-GPL--3.0-22c55e)](LICENSE)
+
 *A personal build of AntiGem: a full coding environment, light enough to carry in your pocket.*
 
 **An AI coding workspace for Android: Antigravity, Claude Code, OpenCode, Codex and DeepSeek Harness agents, a real Linux terminal, a code editor and a browser the agent can control, all in one app.**
@@ -15,7 +17,7 @@
 - **MCP servers, plugins, skills, mini apps** — extend the agents with one tap or a ZIP.
 - **Voice (Jarvis), themes, pets, floating chat** — the phone, your way.
 
-Full user documentation: [antigem.github.io/docs](https://antigem.github.io/docs/) (upstream docs, equally valid for this build).
+Full user documentation: [antigem.github.io/docs](https://antigem.github.io/docs/) (upstream docs, equally valid for this build). Fork release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Fork-specific changes
 
@@ -28,7 +30,7 @@ Full user documentation: [antigem.github.io/docs](https://antigem.github.io/docs
 
 ## Build from source
 
-**Requirements:** JDK 21, the Android SDK (API 37), Android NDK 27.1.12297006, Go 1.26.5+.
+**Requirements:** JDK 21, the Android SDK (API 37), Android NDK 27.1.12297006, Go 1.26.12+.
 
 ```bash
 git clone https://github.com/lutherinodio/My-Coder.git
@@ -42,7 +44,7 @@ git submodule update --init --depth 1 termux-am termux-terminal-emulator
 ./gradlew :app:assembleRelease -PappId=io.mycoder -PappName="My Coder"
 ```
 
-Release CI builds and publishes the APKs automatically (see `.github/workflows/release.yml`); the signing key is provided through the `RELEASE_KEYSTORE_BASE64` secret.
+Release CI builds and publishes the single arm64 APK automatically whenever `version.json` changes on `main` — or on demand via **Run workflow** (see `.github/workflows/release.yml`); the signing key is provided through the `RELEASE_KEYSTORE_BASE64` secret.
 
 ## Upstream
 
