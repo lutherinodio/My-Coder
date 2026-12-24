@@ -148,7 +148,7 @@ private fun CommandRows(
                 val stop = if (turn) L.chat.commands.stopTurn else L.components.agentToolCallCard.stopCommand
                 Text(
                     command.command, style = ChatType.answer.code, color = colors.onSurface,
-                    maxLines = if (confirm) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis
+                    maxLines = Int.MAX_VALUE
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 36.dp)) {
                     val mode = when {
