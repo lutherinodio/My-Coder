@@ -50,7 +50,11 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Unarchive
@@ -184,9 +188,15 @@ internal fun ChatHistoryDrawer(
         }
     }
     var showFullSearchDialog by remember { mutableStateOf(false) }
+    // bulk delete: long-press menu → "Select chats", then tap rows to toggle and delete them all at once
+    var selecting by remember { mutableStateOf(false) }
+    val checkedIds = remember { mutableStateListOf<String>() }
+    var bulkDeleteConfirm by remember { mutableStateOf(false) }
+    fun exitSelection() { selecting = false; checkedIds.clear() }
     LaunchedEffect(isOpen) {
         if (!isOpen) {
             showFullSearchDialog = false
+            exitSelection()
             if (!pane.revealed) closeSearch()
         }
     }
@@ -531,6 +541,19 @@ internal fun ChatHistoryDrawer(
             onDeleteConversation(id)
         }
     }
+    if (bulkDeleteConfirm) BulkDeleteChatsDialog(
+        count = checkedIds.size,
+        onDismiss = { bulkDeleteConfirm = false },
+        onDelete = {
+            bulkDeleteConfirm = false
+            checkedIds.toList().forEach { id ->
+                rememberRemoval(id)
+                ai.antigem.data.preferences.PinnedChats.setPinned(id, false)
+                onDeleteConversation(id)
+            }
+            exitSelection()
+        }
+    )
     teamChatToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { teamChatToDelete = null },
@@ -610,6 +633,18 @@ internal fun ChatHistoryDrawer(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             userScrollEnabled = bounce.userScrollEnabled, overscrollEffect = bounce.overscrollEffect
         ) {
+            if (selecting) stickyHeader(key = "selection_bar") {
+                SelectionBar(
+                    count = checkedIds.size,
+                    onSelectAll = {
+                        rows.filterIsInstance<HistoryRow.Session>().forEach { row ->
+                            if (row.chat.id !in checkedIds) checkedIds.add(row.chat.id)
+                        }
+                    },
+                    onDelete = { if (checkedIds.isNotEmpty()) bulkDeleteConfirm = true },
+                    onCancel = ::exitSelection
+                )
+            }
             items(rows, key = { it.key }, contentType = { it.javaClass }) { row ->
                 when (row) {
                     HistoryRow.Controls -> Column(Modifier.fillMaxWidth()) {
@@ -696,9 +731,14 @@ internal fun ChatHistoryDrawer(
                             failed = status?.first == AttentionHub.FAILED,
                             background = systemConnectionState.isHubOnline && !running &&
                                 (conv.notFullyIdle || conv.hasActivity || instance != null),
+                            selecting = selecting, checkedForDelete = conv.id in checkedIds,
+                            onToggleChecked = {
+                                if (conv.id in checkedIds) checkedIds.remove(conv.id) else checkedIds.add(conv.id)
+                            },
                             onSelectConversation = openChat,
                             onForkConversation = forkChat,
                             onRequestDelete = { conversationToDelete = it },
+                            onStartSelection = { checkedIds.clear(); checkedIds.add(conv.id); selecting = true },
                             isPinned = conv.id in pinnedIds,
                             onTogglePin = if (topLevel) ({ PinnedChats.setPinned(conv.id, conv.id !in pinnedIds) }) else null,
                             claudeActions = claudeActions,
@@ -895,6 +935,11 @@ private fun ChatHistoryItemRow(
     onSelectConversation: (String) -> Unit,
     onForkConversation: (String) -> Unit,
     onRequestDelete: (Conversation) -> Unit,
+    /** Bulk delete: the row's tap toggles its checked state, its menu is off, a checkbox shows the state. */
+    selecting: Boolean = false,
+    checkedForDelete: Boolean = false,
+    onToggleChecked: () -> Unit = {},
+    onStartSelection: (() -> Unit)? = null,
     onTerminateInstance: (ai.antigem.data.remote.AgyActiveInstance, String) -> Unit,
     isPinned: Boolean,
     onTogglePin: (() -> Unit)?,
@@ -937,9 +982,18 @@ private fun ChatHistoryItemRow(
     Box {
         SessionSurface(
             state, row.key, menuAnchor, isSelected, description, showActions,
-            onOpenMenu = if (conversationHasActions(conv)) ({ showActions = true }) else null,
-            onSelect = { onSelectConversation(conv.id) }, indent = (row.depth.coerceAtMost(4) * 14).dp
+            onOpenMenu = if (selecting || !conversationHasActions(conv)) null else ({ showActions = true }),
+            onSelect = if (selecting) onToggleChecked else ({ onSelectConversation(conv.id) }),
+            indent = (row.depth.coerceAtMost(4) * 14).dp
         ) {
+            if (selecting) {
+                Icon(
+                    if (checkedForDelete) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                    contentDescription = null, Modifier.size(18.dp),
+                    tint = if (checkedForDelete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             if (nested) {
                 Icon(Icons.AutoMirrored.Filled.CallSplit, L.drawer.chatHistoryDrawer.subagent,
                     Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1000,6 +1054,7 @@ private fun ChatHistoryItemRow(
                 conv = conv, scope = scope, isPinned = isPinned, onTogglePin = onTogglePin,
                 claudeActions = claudeActions, onForkConversation = onForkConversation,
                 onRequestDelete = onRequestDelete, onRename = { showRename = true },
+                onStartSelection = onStartSelection,
                 onClose = { showActions = false }
             ))
         }
@@ -1048,6 +1103,8 @@ internal fun chatActionGroups(
     onForkConversation: (String) -> Unit,
     onRequestDelete: (Conversation) -> Unit,
     onRename: () -> Unit,
+    /** Offered as "Select chats": starts bulk selection with this chat checked (null hides the action). */
+    onStartSelection: (() -> Unit)? = null,
     onClose: () -> Unit
 ): List<List<ChatAction>> {
     val copyText = ai.antigem.ui.components.rememberChatCopy()
@@ -1069,6 +1126,9 @@ internal fun chatActionGroups(
         })
         // every agent: AGY renames go to the daemon annotations
         if (claudeActions != null) add(action(Icons.Outlined.Edit, L.common.rename, run = onRename))
+        if (onStartSelection != null) add(action(Icons.Outlined.Checklist, L.drawer.chatHistoryDrawer.selectChats) {
+            onStartSelection()
+        })
         if (claudeActions != null && !conv.readOnly) add(action(
             if (conv.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
             if (conv.archived) L.drawer.chatHistoryDrawer.unarchive else L.drawer.chatHistoryDrawer.archive
@@ -1208,6 +1268,98 @@ internal fun DeleteChatDialog(targetConv: Conversation, onDismiss: () -> Unit, o
                 onClick = onDismiss,
                 shape = RoundedCornerShape(10.dp)
             ) {
+                Text(L.common.cancel, fontSize = 13.5.sp)
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(18.dp)
+    )
+}
+
+/** The bulk-delete bar shown at the top of the chat list while a selection is open. */
+@Composable
+private fun SelectionBar(count: Int, onSelectAll: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            L.drawer.chatHistoryDrawer.selectedCount(count),
+            Modifier.weight(1f), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        TextButton(onClick = onSelectAll, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text(L.common.selectAll, fontSize = 13.sp)
+        }
+        TextButton(
+            onClick = onDelete, enabled = count > 0, contentPadding = PaddingValues(horizontal = 8.dp)
+        ) {
+            Text(
+                L.drawer.chatHistoryDrawer.deleteCount(count),
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error
+            )
+        }
+        IconButton(onClick = onCancel, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Close, L.common.cancel, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Confirms deleting [count] selected chats at once (each is unpinned, then deleted like a single delete). */
+@Composable
+internal fun BulkDeleteChatsDialog(count: Int, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = L.drawer.chatHistoryDrawer.deleteCount(count),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Text(
+                text = L.drawer.chatHistoryDrawer.bulkDeleteWarning,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 20.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onDismiss(); onDelete() },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(L.common.delete, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shape = RoundedCornerShape(10.dp)) {
                 Text(L.common.cancel, fontSize = 13.5.sp)
             }
         },

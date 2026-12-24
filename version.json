@@ -45,11 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 180,
-    "version_name": "3.0.0-beta.9",
+    "version_code": 181,
+    "version_name": "3.0.0-beta.10",
     "changelog": [
-      "Standing instructions are now also delivered as a <system_instructions> XML block (marked binding, with a scope) next to the readable text, so agents can parse the rules as data — in chats, My Agent chats, task chats and every-message context",
-      "Outdated naming cleaned out of the app-context docs and comments (My Agent naming throughout)"
+      "Bulk delete chats: long-press a chat → “Select chats”, tap rows to select any number (a bar at the top shows the count, with Select all), then “Delete N” — one confirm deletes them all, each unpinned first like a single delete"
     ]
   },
   "alpha": {
