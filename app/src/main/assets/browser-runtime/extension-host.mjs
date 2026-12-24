@@ -179,11 +179,10 @@ export class ExtensionHost {
     const allows = host => (ctx.extension.manifest.fetch_allow_hosts || []).includes(host);
     const validate = async host => {
       if (allows(host)) {
-        // for allowed hosts, do a proper DNS lookup and return the IP for pinning
+        // explicitly allowed host (e.g. a local helper service on 127.0.0.1): resolve for pinning,
+        // but private addresses are fine here — that is what the allow-list is for
         const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
-        const publicAddrs = addrs.filter(({ address }) => this.isPublicIp(address));
-        if (!publicAddrs.length) throw new Error(`antigem.fetch: no public address for allowed host ${host}`);
-        return publicAddrs[0].address;
+        return addrs[0]?.address || null;
       }
       const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
       for (const { address } of addrs) if (!this.isPublicIp(address)) throw new Error(`antigem.fetch: blocked non-public address for ${host} (allow it with fetch_allow_hosts)`);
