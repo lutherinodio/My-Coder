@@ -105,13 +105,16 @@ object JarvisEvents {
         "task_question" -> "asks a question"
         "nudge" -> "keep going"
         "autopilot_paused" -> "autopilot paused"
+        "app_command_done" -> "command finished"
+        "app_install_done" -> "install finished"
+        "app_install_failed" -> "install failed"
         else -> kind
     }
 
     /** The one line the chat shows for the whole batch. */
     fun label(events: List<Event>): String {
         val parts = events.map { e -> if (e.title.isBlank()) "Mission: ${kindWord(e.kind)}" else "${e.title.take(30)}: ${kindWord(e.kind)}" }
-        val head = if (events.size == 1) "⚡ Jarvis · " else "⚡ Jarvis · ${events.size} updates — "
+        val head = if (events.size == 1) "⚡ My Agent · " else "⚡ My Agent · ${events.size} updates — "
         return head + parts.take(4).joinToString(" · ") + if (parts.size > 4) " · +${parts.size - 4} more" else ""
     }
 
@@ -141,6 +144,8 @@ object JarvisEvents {
             "task_question" -> append("<question>\n${inner(body)}\n</question>\n")
             "nudge" -> append("<nudge>\n${inner(body)}\n</nudge>\n")
             "autopilot_paused" -> append("<nudge>\n${inner(body)}\n</nudge>\n")
+            "app_command_done", "app_install_done" -> append("<task_reply>\n${inner(body)}\n</task_reply>\n")
+            "app_install_failed" -> append("<error>\n${inner(body)}\n</error>\n")
         }
         append("</event>\n")
     }
@@ -162,6 +167,9 @@ object JarvisEvents {
         if ("task_question" in kinds) append("- Question: if you or the user already know the answer, give it with jarvis_task_answer; otherwise ask the user, then answer.\n")
         if ("nudge" in kinds) append("- Nudge: your mission is not done and nothing is running. Continue: delegate the next step, verify, or if everything in done_when is met, call jarvis_mission_update(status=\"done\") and report. If you are blocked, say exactly what you need from the user.\n")
         if ("autopilot_paused" in kinds) append("- Autopilot paused itself after several nudges without progress. Tell the user what is blocking and what you need.\n")
+        if ("app_command_done" in kinds) append("- A command in one of the user's chats stopped running (the event's task_id is that chat's id). The user asked you to watch it or it looks broken: read how it ended (jarvis_read_chat(id=<task_id>, role=\"assistant\", limit=2)) and report in one line. Nobody asked you about it and it looks fine: stay quiet.\n")
+        if ("app_install_done" in kinds) append("- An install the app ran finished. Mention it in one line.\n")
+        if ("app_install_failed" in kinds) append("- An install the app ran failed. Read the error, suggest the next step in one line.\n")
         append("- Start independent tasks in parallel (several jarvis_task_start calls in one turn).\n")
         append("- Then END YOUR TURN. Never wait for tasks: no sleep / timeout / watch / wait loops, no ScheduleWakeup or Monitor, no repeated jarvis_task_get / jarvis_task_list / jarvis_read_chat to see if they finished. The next news arrives by itself as a message like this one.")
     }

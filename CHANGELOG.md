@@ -7,6 +7,11 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 3.0.0-beta.7 (beta)
+
+1. Jarvis is now My Agent — an autonomous agent that reacts to your work by itself: long commands finishing in your chats, installs, approvals and its own delegated tasks reach it as events, and it decides whether to report, follow up or stay quiet. Everything user-visible is renamed; voice stays as an option and the jarvis_mcp protocol name is unchanged
+2. The hidden context blocks around your standing instructions are tagged mycoder-expansion now; the old antigem tag is still recognized in old chats and on the PC bridge
+
 ## 3.0.0-beta.6 (beta) · 2026-12-24
 
 1. Running commands show their full text and read “Running” / “Still running” instead of “Foreground” / “Background”, so a build never looks like it silently disappeared. Agents now keep builds and installs in the foreground so progress streams into the chat

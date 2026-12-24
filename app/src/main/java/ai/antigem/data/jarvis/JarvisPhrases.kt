@@ -50,7 +50,7 @@ object JarvisPhrases {
     private val address = Regex("^(hey |ok |okay )?jarvis ")
     private val politeEnd = Regex(" (please|jarvis|now)$")
 
-    /** [text] (the whole utterance) is one of the phrases in [stored] (one per line), maybe with "Jarvis" or "please" around it. */
+    /** [text] (the whole utterance) is one of the phrases in [stored] (one per line), maybe with "My Agent" or "please" around it. */
     fun isShortcut(text: String, stored: String): Boolean {
         val list = parse(stored)
         if (list.isEmpty()) return false

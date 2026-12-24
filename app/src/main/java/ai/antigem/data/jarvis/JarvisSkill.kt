@@ -238,21 +238,21 @@ You direct only your own tasks: other Jarvis chats' tasks (and those chats thems
 
     /** The first message of a Jarvis chat: everything at once, so the model can act without looking anything up. */
     fun bootPack(context: String): String = buildString {
-        append("[Jarvis guide: read it once now and follow it for this whole chat]\n\n")
+        append("[My Agent guide: read it once now and follow it for this whole chat]\n\n")
         append(guide()).append("\n\n")
         append("## jarvis_mcp tools: name(params; * = required) — what it does\n").append(catalog()).append("\n\n")
         append("## Approval policy\n").append(policyText()).append("\n\n")
         profileSection()?.let { append(it).append("\n\n") }
         ai.antigem.data.context.GlobalContext.jarvisGuideSection()?.let { append(it).append("\n\n") }
         val mem = JarvisPreferences.memory.value.trim()
-        if (mem.isNotBlank()) append("## Jarvis memory (from earlier chats)\n").append(mem.take(3000)).append("\n\n")
+        if (mem.isNotBlank()) append("## My Agent memory (from earlier chats)\n").append(mem.take(3000)).append("\n\n")
         append("## Live context now\n").append(context).append("\n\n")
         append("The user's words follow. Call the tools directly; the first thing the user hears must come from jarvis_speak or jarvis_ask.")
     }
 
     /** The short note in front of every later message. */
     fun preamble(context: String): String = buildString {
-        append("[Jarvis] Voice turn · manager_id=voice (pass it to every jarvis_mcp tool). Rules and the full jarvis_mcp tool list are in this chat's first message (jarvis_help repeats them). ")
+        append("[My Agent] Voice turn · manager_id=voice (pass it to every jarvis_mcp tool). Rules and the full jarvis_mcp tool list are in this chat's first message (jarvis_help repeats them). ")
         append("Call the jarvis_mcp tools directly: no tool search beyond one ToolSearch select, no config or skill reading. ")
         append("Speak only via jarvis_speak / jarvis_ask; listen_after=true whenever you expect an answer. ")
         append("No jarvis_mcp tools at all → reply exactly $MCP_MISSING.\n")
@@ -266,14 +266,14 @@ You direct only your own tasks: other Jarvis chats' tasks (and those chats thems
 
     /** The first message of a Jarvis text chat: the command-center guide, the tools and the live context. */
     fun managerBootPack(key: String, context: String): String = buildString {
-        append("[Jarvis command-center guide: read it once now and follow it for this whole chat]\n\n")
+        append("[My Agent command-center guide: read it once now and follow it for this whole chat]\n\n")
         append(commandGuide()).append("\n\n")
         append("## jarvis_mcp tools: name(params; * = required) — what it does\n").append(catalog()).append("\n\n")
         append("## Approval policy\n").append(policyText()).append(" Inside your tasks, approvals that are not automatic come to you as events: decide them as the event says.\n\n")
         profileSection()?.let { append(it).append("\n\n") }
         ai.antigem.data.context.GlobalContext.jarvisGuideSection()?.let { append(it).append("\n\n") }
         val mem = JarvisPreferences.memory.value.trim()
-        if (mem.isNotBlank()) append("## Jarvis memory (from earlier chats)\n").append(mem.take(3000)).append("\n\n")
+        if (mem.isNotBlank()) append("## My Agent memory (from earlier chats)\n").append(mem.take(3000)).append("\n\n")
         append(managerPreamble(key, context, boot = true)).append("\n\n")
         append("The user's message follows.")
     }
@@ -281,7 +281,7 @@ You direct only your own tasks: other Jarvis chats' tasks (and those chats thems
     /** The note in front of every message of a Jarvis text chat: who it is, the rules it forgets most, the live state, its mission. */
     fun managerPreamble(key: String, context: String, boot: Boolean = false): String = buildString {
         val m = JarvisManagers.of(key)
-        append("[Jarvis] command center · manager_id=$key · text chat · voice replies ${if (m.voiceOn) "ON (your reply is read out loud: lead with one short spoken-friendly sentence)" else "off"}.\n")
+        append("[My Agent] command center · manager_id=$key · text chat · voice replies ${if (m.voiceOn) "ON (your reply is read out loud: lead with one short spoken-friendly sentence)" else "off"}.\n")
         if (!boot) {
             append("Rules (always): pass manager_id=$key to every jarvis_mcp tool; do small things yourself; delegate big or parallel work with jarvis_task_start (use your teams). ")
             append(NO_WAIT_RULE).append(" Verify results before you accept them. Keep the mission current. Full guide: this chat's first message, or jarvis_help.\n")

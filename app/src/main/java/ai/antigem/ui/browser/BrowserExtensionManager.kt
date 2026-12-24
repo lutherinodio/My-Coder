@@ -203,9 +203,17 @@ class BrowserExtensionManager private constructor() {
         if (bin.canExecute()) return bin
         val nvmVersions = File(LocalEnvironmentManager.getHomeDir(context), ".nvm/versions/node")
         val nvmNode = nvmVersions.listFiles()?.filter { it.isDirectory }
-            ?.maxByOrNull { d -> d.name.removePrefix("v").split('.').map { it.toIntOrNull() ?: -1 } }
+            ?.maxByOrNull { versionKey(it) }
             ?.let { File(it, "bin/node") }
         return nvmNode?.takeIf { it.canExecute() }
+    }
+
+    /** "v24.3.0" → 24003000, so the newest nvm install wins even against lexicographic traps (v9 > v24 as text). */
+    private fun versionKey(dir: File): Int {
+        val p = dir.name.removePrefix("v").split('.')
+        return (p.getOrElse(0) { "0" }.toIntOrNull() ?: 0) * 1_000_000 +
+            (p.getOrElse(1) { "0" }.toIntOrNull() ?: 0) * 1_000 +
+            (p.getOrElse(2) { "0" }.toIntOrNull() ?: 0)
     }
 
     private fun hostRequest(path: String, body: JSONObject = JSONObject()): String {

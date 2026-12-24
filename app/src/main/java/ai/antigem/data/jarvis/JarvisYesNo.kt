@@ -11,7 +11,7 @@ package ai.antigem.data.jarvis
 object JarvisYesNo {
     enum class Decision { YES, YES_ALL, NO, UNCLEAR }
 
-    /** What the user says to approve a risky action (punctuation and "please" / "Jarvis" around it don't matter). */
+    /** What the user says to approve a risky action (punctuation and "please" / "My Agent" around it don't matter). */
     const val RISKY_PHRASE = "yes run it"
 
     /** Longer answers are sentences, not a yes. */

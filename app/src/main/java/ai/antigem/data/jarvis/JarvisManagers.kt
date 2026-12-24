@@ -165,9 +165,9 @@ object JarvisManagers {
     }
 
     /** A Jarvis chat's name for messages ("the voice chat", or its title). */
-    fun nameOf(key: String): String = if (key == VOICE) "the voice Jarvis chat" else
-        runCatching { JarvisController.vm.allConversations.value.find { it.id == key }?.title }.getOrNull()?.takeIf { it.isNotBlank() }?.let { "the Jarvis chat \"${it.take(40)}\"" }
-            ?: "another Jarvis chat"
+    fun nameOf(key: String): String = if (key == VOICE) "the voice My Agent chat" else
+        runCatching { JarvisController.vm.allConversations.value.find { it.id == key }?.title }.getOrNull()?.takeIf { it.isNotBlank() }?.let { "the My Agent chat \"${it.take(40)}\"" }
+            ?: "another My Agent chat"
 
     // ------------------------------------------------------------------ changes
 

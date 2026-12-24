@@ -624,7 +624,7 @@ object EgmManager {
 
     /** The run's facts for Jarvis: the command, the Elephant, and the exact goals to start the planner and reviewers with. */
     private fun jarvisRunBlock(command: Command, args: String, s: Settings): String = buildString {
-        appendLine("This is a Jarvis chat: you (Jarvis) manage this EGM run, and every Goldfish reviewer is a separate task chat that you start (not a subagent).")
+        appendLine("This is a My Agent chat: you (My Agent) manage this EGM run, and every Goldfish reviewer is a separate task chat that you start (not a subagent).")
         val what = when (command) {
             Command.FULL -> "the full EGM flow"
             Command.LITE -> "EGM lite"
@@ -637,7 +637,7 @@ object EgmManager {
             Elephant.PLANNER_CHAT -> {
                 appendLine("- Elephant: a separate planner task chat. Start it with jarvis_task_start(title = \"EGM planner\", project = the user's project, goal = the text in <planner_goal>, verbatim).")
                 appendLine("<planner_goal>")
-                appendLine("You are the EGM Elephant (planner) of a run that Jarvis manages. First read ${plannerFile.absolutePath} and follow it. ${plannerFlow(command, args)}")
+                appendLine("You are the EGM Elephant (planner) of a run that My Agent manages. First read ${plannerFile.absolutePath} and follow it. ${plannerFlow(command, args)}")
                 appendLine("</planner_goal>")
             }
             Elephant.JARVIS -> {

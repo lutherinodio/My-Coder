@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import ai.antigem.i18n.L
 
 /**
- * Talking to Jarvis from outside the app: the Jarvis Quick Settings tile, the "Jarvis" app shortcut and the floating
+ * Talking to Jarvis from outside the app: the Jarvis Quick Settings tile, the "My Agent" app shortcut and the floating
  * orb. Outside the app Jarvis hears through its microphone service: [talkOutside] starts it (Android lets it use the
  * microphone because it starts while something of My Coder is on screen: the invisible [JarvisTalkActivity] or the
  * floating orb) and it stops again once Jarvis has been idle a while, unless hands-free is on. When Jarvis then wants
@@ -75,7 +75,7 @@ object JarvisLauncher {
                 .collect { wanted -> if (wanted && usedFromOutside()) openApp(a) }
         }
 
-        // "Jarvis" in the long-press menu of the app icon while Jarvis (with its voice) is on
+        // "My Agent" in the long-press menu of the app icon while Jarvis (with its voice) is on
         scope.launch {
             combine(JarvisPreferences.enabled.state, JarvisPreferences.voiceAssistant.state) { e, v -> e && v }
                 .distinctUntilChanged()
@@ -125,7 +125,7 @@ object JarvisLauncher {
         }
     }
 
-    private const val REFUSED = "Android didn't let Jarvis use the microphone from here. Open My Coder, or turn on hands-free mode."
+    private const val REFUSED = "Android didn't let My Agent use the microphone from here. Open My Coder, or turn on hands-free mode."
 
     /** [JarvisTalkActivity] is in front: talk now, or open the app when Jarvis isn't ready for that. */
     fun launch(activity: Activity) {
@@ -157,7 +157,7 @@ object JarvisLauncher {
 
     private fun shortcut(context: Context): ShortcutInfoCompat =
         ShortcutInfoCompat.Builder(context, SHORTCUT_ID)
-            .setShortLabel("Jarvis")
+            .setShortLabel("My Agent")
             .setLongLabel(L.jarvis.launcher.talkToJarvis)
             .setIcon(ai.antigem.data.homescreen.ShortcutIcons.icon(context, SHORTCUT_ID) ?: IconCompat.createWithResource(context, R.drawable.ic_shortcut_jarvis))
             .setIntent(Intent(context, JarvisTalkActivity::class.java).setAction(ACTION_TALK))
@@ -179,7 +179,7 @@ object JarvisLauncher {
         ai.antigem.data.homescreen.ShortcutIconPicker.ask(
             context,
             ai.antigem.data.homescreen.ShortcutIconPicker.Request(
-                SHORTCUT_ID, "Jarvis", { IconCompat.createWithResource(it, R.drawable.ic_shortcut_jarvis) }
+                SHORTCUT_ID, "My Agent", { IconCompat.createWithResource(it, R.drawable.ic_shortcut_jarvis) }
             ) { c -> if (!pinShortcut(c)) onFail(c) }
         )
     }

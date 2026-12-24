@@ -436,7 +436,7 @@ object JarvisFloating : LifecycleOwner, SavedStateRegistryOwner, OnBackPressedDi
         Box(
             Modifier.onSizeChanged(onSize).padding(4.dp).size(orbDp)
                 // the window takes raw touches (OrbFrame): TalkBack gets a name, its state and the same actions, and
-                // "Hide Jarvis" for what dragging onto the ✕ does (remembered: this recomposes with the voice level)
+                // "Hide My Agent" for what dragging onto the ✕ does (remembered: this recomposes with the voice level)
                 .then(remember(attention, activeTasks, phase) {
                     Modifier.semantics(mergeDescendants = true) {
                         contentDescription = L.common.jarvis

@@ -104,9 +104,9 @@ object JarvisPreferences {
     val silenceMs = pref("silence_ms", 1500)
     /** "push" (button only) or "phrase" (say the wake phrase while hands-free is on). */
     val hotword = pref("hotword", "push")
-    /** One or more wake phrases, separated by commas ("hey jarvis, ok jarvis"). */
-    val wakePhrase = pref("wake_phrase", "hey jarvis")
-    /** "phrase" (the whole phrase must be heard) or "name" (the name alone, e.g. "Jarvis, …", wakes it). */
+    /** One or more wake phrases, separated by commas ("hey my agent, ok my agent"). */
+    val wakePhrase = pref("wake_phrase", "hey my agent")
+    /** "phrase" (the whole phrase must be heard) or "name" (the name alone, e.g. "My Agent, …", wakes it). */
     val wakeMatch = pref("wake_match", "phrase")
     /** Old on/off switch of follow-up listening; replaced by [listenAfter], kept so old settings still load. */
     val conversationMode = pref("conversation_mode", true)
@@ -138,7 +138,7 @@ object JarvisPreferences {
     val cancelPhrasesOn = pref("cancel_phrases_on", true)
     val cancelPhrases = pref("cancel_phrases", "")
 
-    // ---- voice shortcuts: said on their own (optionally with "Jarvis"), they act at once without a model turn.
+    // ---- voice shortcuts: said on their own (optionally with "My Agent"), they act at once without a model turn.
     // All empty until the user adds phrases, so nothing fires by surprise.
     val cmdStop = pref("cmd_stop", "")
     val cmdBye = pref("cmd_bye", "")

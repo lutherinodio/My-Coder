@@ -185,7 +185,7 @@ object JarvisTasks {
         val hiddenNote = listOfNotNull(brief?.takeIf { it.isNotBlank() }, ai.antigem.data.context.GlobalContext.taskBody()).joinToString("\n\n")
         val prompt = (if (hiddenNote.isNotBlank()) PromptExpansion.hidden(hiddenNote) else "") + PromptExpansion.expand(text)
         val id = when (agent) {
-            AgentKind.LOCAL -> error("Jarvis can't run tasks in the on-device chat.")
+            AgentKind.LOCAL -> error("My Agent can't run tasks in the on-device chat.")
             AgentKind.DSH -> {
                 val b = newDshBackend()
                 if (b.state.value.isBlocking || b.state.value == ai.antigem.data.agent.dsh.DshState.CHECKING) b.refreshStatus()
@@ -323,7 +323,7 @@ object JarvisTasks {
         // the user's every-message entries allowed for Jarvis go along with each follow-up
         val outgoing = ai.antigem.data.context.GlobalContext.taskFollowUp(PromptExpansion.expand(text))
         when (t.agent) {
-            AgentKind.LOCAL -> return "Jarvis can't run tasks in the on-device chat."
+            AgentKind.LOCAL -> return "My Agent can't run tasks in the on-device chat."
             AgentKind.DSH -> {
                 if (vm.currentConversation.value?.id == t.id) {
                     vm.dshBackend.sendMessage(outgoing)

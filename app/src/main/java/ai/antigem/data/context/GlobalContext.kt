@@ -330,7 +330,7 @@ object GlobalContext {
     // ------------------------------------------------------------------ Jarvis
 
     private const val JARVIS_PRIORITY =
-        "These are the user's notes for normal chats, shared with Jarvis. Follow them where they fit; if one conflicts with the Jarvis guide above, the Jarvis guide wins."
+        "These are the user's notes for normal chats, shared with My Agent. Follow them where they fit; if one conflicts with the My Agent guide above, the My Agent guide wins."
 
     /** A section of the Jarvis guide (first message of a Jarvis chat): the built-in context and the user's Jarvis-enabled first-message entries. */
     fun jarvisGuideSection(): String? {
@@ -346,7 +346,7 @@ object GlobalContext {
     fun jarvisEveryMessage(): String? {
         val own = active().filter { it.forJarvis && it.everyMessage }
         if (own.isEmpty()) return null
-        return "system standing instructions (the Jarvis rules win on conflict): " + own.joinToString(" | ") { e ->
+        return "system standing instructions (the My Agent rules win on conflict): " + own.joinToString(" | ") { e ->
             (if (e.title.isNotBlank()) "${e.title.trim()}: " else "") + e.text.trim().replace("\n", " ")
         }
     }

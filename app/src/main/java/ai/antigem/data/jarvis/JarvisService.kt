@@ -139,7 +139,7 @@ class JarvisService : Service() {
         foreground = true
         true
     } catch (e: RuntimeException) {
-        Log.w(TAG, "Jarvis could not go foreground", e)
+        Log.w(TAG, "My Agent could not go foreground", e)
         false
     }
 

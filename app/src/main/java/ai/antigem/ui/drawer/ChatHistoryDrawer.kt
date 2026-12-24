@@ -1336,7 +1336,7 @@ class ClaudeDrawerActions(
 
 
 /**
- * The Jarvis tab's "New Jarvis chat" button. The chat opens like any new chat (pick the agent above the empty chat, the
+ * The Jarvis tab's "New My Agent chat" button. The chat opens like any new chat (pick the agent above the empty chat, the
  * model in the input bar); it only adds Jarvis' tools, guide and command strip.
  */
 @Composable
