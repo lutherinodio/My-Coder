@@ -1,11 +1,8 @@
 name: Build & Publish Release
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'version.json'
+  # releases build only when explicitly dispatched (gh workflow run release.yml);
+  # version.json pushes no longer auto-build
   workflow_dispatch:
 
 # One release at a time: concurrent runs race on the CHANGELOG commit and the netcap publish.
