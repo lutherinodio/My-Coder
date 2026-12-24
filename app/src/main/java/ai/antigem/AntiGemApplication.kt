@@ -169,6 +169,8 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         // the cloud project new Antigravity chats start in (Remote Agents), before the first chat is created
         ai.antigem.data.agent.agy.AgyCloud.init(this)
         // loads the signed-in GitHub profile so Settings → Account and agent context know the user's name
+        // (init must precede the background refresh: GitHubManager reads appContext from it)
+        ai.antigem.data.github.GitHubManager.init(this)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             ai.antigem.data.github.GitHubManager.refreshIfStale()
         }
