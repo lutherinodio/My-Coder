@@ -11355,6 +11355,7 @@
     "chat.trajectoryEngine.commandStatus": "Checked command {id}",
     "chat.trajectoryEngine.terminateCommand": "Stop command {id}",
     "chat.trajectoryEngine.fileOutline": "{file} (outline)",
+    "chat.trajectoryEngine.movedToBackground": "Still running in the background (task {task})",
     "chat.trajectoryEngine.subagentReplyHeader": "── The subagent's reply ──",
     "chat.trajectoryEngine.backgroundTaskResult": "── Result when the task ended ──",
     "models.modelSelectorBottom.search": "Search models",

@@ -7,9 +7,10 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
-## 3.0.0-beta.6 (beta)
+## 3.0.0-beta.6 (beta) · 2026-12-24
 
 1. Running commands show their full text and read “Running” / “Still running” instead of “Foreground” / “Background”, so a build never looks like it silently disappeared. Agents now keep builds and installs in the foreground so progress streams into the chat
+2. Fixed browser extensions falsely reporting Node.js as not installed when node came from nvm: the plugin host now finds nvm installs and puts their bin directory on PATH
 
 ## 3.0.0-beta.5 (beta) · 2026-12-24
 

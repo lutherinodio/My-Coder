@@ -48,7 +48,8 @@
     "version_code": 177,
     "version_name": "3.0.0-beta.6",
     "changelog": [
-      "Running commands show their full text and read “Running” / “Still running” instead of “Foreground” / “Background”, so a build never looks like it silently disappeared. Agents now keep builds and installs in the foreground so progress streams into the chat"
+      "Running commands show their full text and read “Running” / “Still running” instead of “Foreground” / “Background”, so a build never looks like it silently disappeared. Agents now keep builds and installs in the foreground so progress streams into the chat",
+      "Fixed browser extensions falsely reporting Node.js as not installed when node came from nvm: the plugin host now finds nvm installs and puts their bin directory on PATH"
     ]
   },
   "alpha": {

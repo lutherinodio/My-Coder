@@ -193,6 +193,21 @@ class BrowserExtensionManager private constructor() {
         }
     }
 
+    /**
+     * Node for the plugin host: $PREFIX/bin (nodejs-lts) first, then the newest nvm install. The terminal
+     * lazy-loads nvm and falls back to system node, so a working `node` there does not have to be in $PREFIX/bin —
+     * checking only $PREFIX/bin reported "not installed" while node ran fine in the terminal.
+     */
+    private fun findNode(context: Context): File? {
+        val bin = File(LocalEnvironmentManager.getBinDir(context), "node")
+        if (bin.canExecute()) return bin
+        val nvmVersions = File(LocalEnvironmentManager.getHomeDir(context), ".nvm/versions/node")
+        val nvmNode = nvmVersions.listFiles()?.filter { it.isDirectory }
+            ?.maxByOrNull { d -> d.name.removePrefix("v").split('.').map { it.toIntOrNull() ?: -1 } }
+            ?.let { File(it, "bin/node") }
+        return nvmNode?.takeIf { it.canExecute() }
+    }
+
     private fun hostRequest(path: String, body: JSONObject = JSONObject()): String {
         val request = Request.Builder().url("http://127.0.0.1:${hostPort()}$path")
             .header("X-Device-Id", deviceId()).post(body.toString().toRequestBody("application/json".toMediaType())).build()
@@ -222,8 +237,11 @@ class BrowserExtensionManager private constructor() {
                 throw IllegalStateException(e.message ?: "The browser-plugin host could not start on the server", e)
             }
         } else if (hostProcess?.isAliveCompat != true) {
-            val node = File(LocalEnvironmentManager.getBinDir(context), "node")
-            if (!node.canExecute()) throw IllegalStateException("Node.js is required in the local terminal to run browser extensions")
+            val node = findNode(context) ?: throw IllegalStateException(
+                "Node.js is not installed in the local terminal environment. Browser extensions run on Node.js: " +
+                    "install it with `pkg install nodejs-lts` (goes where the plugin host looks first) or with nvm. " +
+                    "After installing, open the plugin again."
+            )
             // the local server key goes in the environment (AGY_DEVICE_ID), never on the command line
             val command = mutableListOf(node.absolutePath, "--experimental-vm-modules", runtimeFile(context).absolutePath,
                 "--serve", "--port", hostPort().toString(), "--root", File(context.filesDir, "browser-extensions").absolutePath,
@@ -231,9 +249,12 @@ class BrowserExtensionManager private constructor() {
             // only the built-in plugins (--root) load as a whole at start; ~/extensions' plugins load one by one after
             // approval ([init] → refreshExtensions)
             val builder = ProcessBuilder(command).directory(LocalEnvironmentManager.getHomeDir(context)).redirectErrorStream(true)
+            // helpers spawn through PATH, so an nvm node's bin dir must come first when node was resolved from there
+            val binDir = LocalEnvironmentManager.getBinDir(context).absolutePath
+            val path = listOfNotNull(node.parentFile?.absolutePath?.takeIf { it != binDir }, binDir, "/system/bin").joinToString(":")
             builder.environment().putAll(mapOf("AGY_DEVICE_ID" to deviceId(), "HOME" to LocalEnvironmentManager.getHomeDir(context).absolutePath,
                 "PREFIX" to LocalEnvironmentManager.getPrefixDir(context).absolutePath,
-                "PATH" to "${LocalEnvironmentManager.getBinDir(context).absolutePath}:/system/bin",
+                "PATH" to path,
                 "TMPDIR" to LocalEnvironmentManager.getTmpDir(context).absolutePath,
                 "AGY_PARENT_PID" to android.os.Process.myPid().toString()))
             // Everything the host prints, plus its exit code, goes to ~/extension-host.log so a failing phone can be diagnosed.
