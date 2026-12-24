@@ -213,7 +213,7 @@ fun AgentToolCallCard(
     val actionColor = when {
         isPendingApproval -> ai.antigem.theme.AppColors.warning
         isRunning -> ClaudeTerracotta
-        isSuccess -> MaterialTheme.colorScheme.onSurface
+        isSuccess -> ai.antigem.theme.AppColors.success
         isTerminated || isFailed -> ai.antigem.theme.AppColors.danger
         isRejected -> Color.Gray
         else -> MaterialTheme.colorScheme.onSurface

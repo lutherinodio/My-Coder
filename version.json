@@ -45,8 +45,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 175,
-    "version_name": "3.0.0-beta.4",
+    "version_code": 176,
+    "version_name": "3.0.0-beta.5",
     "changelog": [
       "Added a customizable bottom navigation bar. Pin and reorder your favorite pages in Settings → Chat & navigation → Bottom navigation",
       "Fixed a database version mismatch that could prevent Teams from opening after an update. Your existing chats and team data are preserved",
