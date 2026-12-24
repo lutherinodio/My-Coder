@@ -492,6 +492,11 @@ class AndroidLocalBridgeServer private constructor() {
                     if (endpoint == McpEndpoint.MINI_APP_DEVELOPER) put("instructions", ai.antigem.ui.miniapps.MiniAppDevMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.BROWSER) put("instructions", ai.antigem.ui.browser.mcp.BrowserMcp.INSTRUCTIONS + (appContext?.let { ai.antigem.data.rea.ReaManager.browserMcpNote(it) } ?: ""))
                     if (endpoint == McpEndpoint.EXTENSION_DEVELOPER) put("instructions", "Start with webview_extension_docs. Read developer-mcp.md and the required API references, create a draft, write files, install or update, discover tools with webview_extension_test, and inspect logs to fix failures. No app source or manual ZIP handling is needed.")
+                    if (endpoint == McpEndpoint.TERMINAL) put("instructions", "Runs commands in the app's live terminal sessions (the same tabs the user sees; the Linux environment agents run in). " +
+                        "Workflow: terminal_list_sessions to see active tabs (or terminal_create_session for a new one), then terminal_send_command, then terminal_read_output — " +
+                        "output is asynchronous: poll terminal_read_output (mode 'last_command' by default) until the command finishes. " +
+                        "Long-running processes (dev servers, watchers) keep running between calls; use terminal_kill_process (SIGINT first, then SIGTERM/SIGKILL) to stop them and terminal_close_session when a tab is no longer needed. " +
+                        "Interactive prompts: answer with terminal_send_command (text + append_enter) or control_key (e.g. CTRL+C). These are the user's real sessions — avoid destructive commands without asking.")
                     put("capabilities", JSONObject().apply {
                         put("tools", JSONObject())
                     })
