@@ -1008,6 +1008,7 @@
     "common.disconnect": "Disconnect",
     "common.connect": "Connect",
     "common.preview": "Preview",
+    "common.source": "Source",
     "common.run": "Run",
     "common.command": "Command",
     "common.port": "Port",

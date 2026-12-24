@@ -262,6 +262,10 @@ fun MarkdownDocViewerModal(
     val fileName = remember(filePath) { File(filePath).name }
     val blocks = remember(content) { parseMarkdownBlocks(content) }
     val listState = rememberLazyListState()
+    // Rich (WebView, GitHub-style CSS/links/images/GIFs) is the default; the toggle falls back to the block view.
+    var richMode by remember { mutableStateOf(true) }
+    val richHtml = remember(content) { RichMarkdown.toHtml(content) }
+    val richDark = ai.antigem.theme.isAppInDarkTheme()
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -301,6 +305,12 @@ fun MarkdownDocViewerModal(
                         }
                     },
                     actions = {
+                        IconButton(onClick = { richMode = !richMode }) {
+                            Icon(
+                                imageVector = if (richMode) Icons.Outlined.Code else Icons.Outlined.Visibility,
+                                contentDescription = if (richMode) L.common.source else L.common.preview
+                            )
+                        }
                         IconButton(
                             onClick = {
                                 if (SafeClipboard.copy(context, "Markdown Content", content)) Toast.makeText(context, L.components.fileLinkHandler.markdownContentCopied, Toast.LENGTH_SHORT).show()
@@ -329,17 +339,21 @@ fun MarkdownDocViewerModal(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                 // Rendered Markdown Content
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    itemsIndexed(blocks) { idx, block ->
-                        MarkdownBlockView(
-                            block = block,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+                if (richMode) {
+                    RichMarkdownWebView(html = richHtml, dark = richDark, modifier = Modifier.fillMaxSize())
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        itemsIndexed(blocks) { idx, block ->
+                            MarkdownBlockView(
+                                block = block,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }

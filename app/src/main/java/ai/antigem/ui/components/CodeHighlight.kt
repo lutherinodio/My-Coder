@@ -166,6 +166,7 @@ object CodeBlockCache {
 private val COMMENT_PY_SH = Pattern.compile("#.*", Pattern.MULTILINE)
 private val COMMENT_SQL = Pattern.compile("(--.*|/\\*[\\s\\S]*?\\*/)", Pattern.MULTILINE)
 private val COMMENT_GENERIC = Pattern.compile("(//.*|/\\*[\\s\\S]*?\\*/|#.*)", Pattern.MULTILINE)
+private val COMMENT_HTML = Pattern.compile("<!--[\\s\\S]*?-->")
 
 private val STRING_PATTERN = Pattern.compile("(\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'|`(\\\\.|[^`\\\\])*`)")
 private val NUMBER_PATTERN = Pattern.compile("\\b(0x[0-9a-fA-F]+|\\d+(\\.\\d+)?([eE][+-]?\\d+)?[fFL]?)\\b")
@@ -176,6 +177,16 @@ private val PYTHON_KW_PATTERN = Pattern.compile("\\b(def|class|return|if|elif|el
 private val JS_KW_PATTERN = Pattern.compile("\\b(function|const|let|var|return|if|else|switch|case|default|for|while|do|try|catch|finally|throw|import|export|from|as|class|extends|interface|type|async|await|yield|new|this|super|null|undefined|true|false|typeof|instanceof|in|of|void)\\b")
 private val SQL_KW_PATTERN = Pattern.compile("\\b(SELECT|FROM|WHERE|INSERT|INTO|UPDATE|DELETE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|ON|GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|CREATE|TABLE|ALTER|DROP|INDEX|VIEW|AS|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|UNION|ALL|DISTINCT|COUNT|SUM|AVG|MIN|MAX|CASE|WHEN|THEN|ELSE|END)\\b", Pattern.CASE_INSENSITIVE)
 private val GENERAL_KW_PATTERN = Pattern.compile("\\b(fun|val|var|class|interface|def|function|const|let|return|if|else|for|while|try|catch|finally|throw|import|package|public|private|protected|override|async|await|new|this|super|null|true|false|SELECT|FROM|WHERE)\\b")
+
+// Per-language keyword sets so highlighting is accurate, not a generic union.
+private val GO_KW_PATTERN = Pattern.compile("\\b(package|import|func|type|struct|interface|map|chan|go|defer|return|if|else|for|range|switch|case|default|break|continue|goto|select|var|const|fallthrough|nil|true|false|iota|make|new|len|cap|append|copy|delete|panic|recover|string|int|int8|int16|int32|int64|uint|float32|float64|byte|rune|error)\\b")
+private val RUST_KW_PATTERN = Pattern.compile("\\b(fn|let|mut|const|static|struct|enum|union|type|trait|impl|use|mod|pub|crate|super|self|Self|where|async|await|move|ref|match|if|else|loop|while|for|in|break|continue|return|true|false|Some|None|Result|Option|Box|Vec|String|i32|u32|i64|u64|f32|f64|bool|char|unsafe|dyn|as|box)\\b")
+private val C_KW_PATTERN = Pattern.compile("\\b(auto|break|case|char|const|continue|default|do|double|else|enum|extern|float|for|goto|if|inline|int|long|register|restrict|return|short|signed|sizeof|static|struct|switch|typedef|union|unsigned|void|volatile|while|bool|true|false|null|NULL|class|namespace|using|template|public|private|protected|new|delete|this|virtual|override|final|try|catch|throw)\\b")
+private val JAVA_KW_PATTERN = Pattern.compile("\\b(abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|null|var|record|sealed|yield)\\b")
+private val RUBY_KW_PATTERN = Pattern.compile("\\b(__FILE__|__LINE__|alias|and|begin|break|case|class|def|defined\\?|do|else|elsif|end|ensure|extend|for|if|in|module|next|nil|not|or|redo|rescue|retry|return|self|super|then|undef|unless|until|when|while|yield|require|attr_accessor|attr_reader|attr_writer|puts|lambda|proc)\\b")
+private val PHP_KW_PATTERN = Pattern.compile("\\b(abstract|and|array|as|break|callable|case|catch|class|clone|const|continue|declare|default|do|echo|else|elseif|empty|enddeclare|endfor|endforeach|endif|endswitch|endwhile|enum|eval|exit|extends|final|finally|fn|for|foreach|function|global|goto|if|implements|include|include_once|instanceof|insteadof|interface|isset|list|match|namespace|new|or|print|private|protected|public|readonly|require|require_once|return|static|switch|throw|trait|try|unset|use|var|while|xor|yield|null|true|false|__CLASS__|__FILE__|__FUNCTION__|__LINE__|__METHOD__|__NAMESPACE__)\\b")
+private val HTML_KW_PATTERN = Pattern.compile("(</?[a-zA-Z][a-zA-Z0-9-]*|\\b[a-zA-Z-]+(?==))")
+private val CSS_KW_PATTERN = Pattern.compile("([a-zA-Z-]+(?=\\s*:)|@[a-zA-Z-]+|#[0-9a-fA-F]{3,8}\\b)")
 
 private val TYPES_PATTERN = Pattern.compile("\\b(String|Int|Long|Float|Double|Boolean|Char|Byte|Short|List|Map|Set|Array|Any|Unit|Nothing|Throwable|Exception|Result|StateFlow|Flow|MutableStateFlow|Promise|Observable|void|int|float|double|bool|char|number|string|boolean|any|unknown|never|dict|tuple|str)\\b")
 private val FUNCTION_PATTERN = Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\\s*\\()")
@@ -210,8 +221,9 @@ internal fun highlightSyntax(code: String, lang: String, ink: ThemeColors): Anno
 
     // 1. Comments
     val commentPat = when (lang) {
-        "python", "py", "bash", "sh", "shell", "yaml", "yml", "dockerfile" -> COMMENT_PY_SH
+        "python", "py", "bash", "sh", "shell", "yaml", "yml", "dockerfile", "ruby", "rb", "php", "perl", "r" -> COMMENT_PY_SH
         "sql" -> COMMENT_SQL
+        "html", "xml", "svg", "vue" -> COMMENT_HTML
         else -> COMMENT_GENERIC
     }
     addMatches(commentPat, SpanStyle(color = ink.syntaxComment, fontStyle = FontStyle.Italic))
@@ -230,6 +242,14 @@ internal fun highlightSyntax(code: String, lang: String, ink: ThemeColors): Anno
         "kotlin", "kt" -> KOTLIN_KW_PATTERN
         "python", "py" -> PYTHON_KW_PATTERN
         "javascript", "js", "typescript", "ts", "jsx", "tsx" -> JS_KW_PATTERN
+        "go" -> GO_KW_PATTERN
+        "rust", "rs" -> RUST_KW_PATTERN
+        "c", "h", "cpp", "cc", "cxx", "hpp", "cs" -> C_KW_PATTERN
+        "java" -> JAVA_KW_PATTERN
+        "ruby", "rb" -> RUBY_KW_PATTERN
+        "php" -> PHP_KW_PATTERN
+        "html", "xml", "svg", "vue" -> HTML_KW_PATTERN
+        "css", "scss", "less" -> CSS_KW_PATTERN
         "sql" -> SQL_KW_PATTERN
         else -> GENERAL_KW_PATTERN
     }
