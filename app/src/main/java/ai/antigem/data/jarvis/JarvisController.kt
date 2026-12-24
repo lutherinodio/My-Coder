@@ -271,6 +271,7 @@ object JarvisController {
         scope.launch { ChatCompletionMonitor.events.collect { c -> runCatching { onChatDone(c) } } }
         JarvisEvents.start(scope)
         MyAgentWatch.start(scope, viewModel)
+        JarvisSchedule.start(scope, application)
         _attachment.value = true
     }
 

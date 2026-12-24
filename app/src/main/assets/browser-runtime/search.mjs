@@ -16,6 +16,8 @@ export class SearchService {
   constructor(stateRoot) {
     this.stateRoot = stateRoot;
     this.configPath = path.join(stateRoot, 'search.json');
+    /** Recent results (provider|query|limit → { at, results }); a repeated search inside the TTL skips the network. */
+    this.cache = new Map();
   }
 
   config() {
@@ -72,6 +74,10 @@ export class SearchService {
     if (!q) throw new Error('query is required');
     if (!c.base_url && c.provider !== 'brave') throw new Error('Search provider is not configured: call platform_search_configure with base_url');
     const limit = Math.min(20, Math.max(1, Number(maxResults) || c.max_results));
+    // a cached result from the last 5 minutes is fresh enough for research and saves the rate limit
+    const cacheKey = `${c.provider}|${c.base_url}|${q}|${limit}`;
+    const hit = this.cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < 5 * 60_000) return { ...hit.value, cached: true };
     let url, headers = { Accept: 'application/json' };
 
     if (c.provider === 'searxng') {
@@ -106,23 +112,36 @@ export class SearchService {
           const msg = (data?.error?.message || data?.message || text.slice(0, 200));
           const err = new Error(`Search provider HTTP ${response.status}: ${c.api_key ? msg.replaceAll(c.api_key, '[redacted]') : msg}`);
           err.status = response.status;
+          const ra = Number(response.headers?.get?.('retry-after'));
+          if (Number.isFinite(ra) && ra > 0) err.retryAfterMs = Math.min(ra * 1000, 30_000);
           throw err;
         }
         break;
       } catch (e) {
         const retryable = e.status ? RETRYABLE_STATUS.has(e.status) : /fetch failed|timeout|ECONNRESET|ENOTFOUND|socket hang up|network/i.test(e.message);
         if (!retryable || attempt >= 2) throw e;
-        await new Promise(r => setTimeout(r, 800 * 2 ** attempt));
+        const waitMs = e.retryAfterMs ?? Math.floor(Math.random() * 800 * 2 ** attempt) + 250;
+        await new Promise(r => setTimeout(r, waitMs));
       }
     }
 
     const rows = c.provider === 'brave' ? (data?.web?.results || []) : (Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []));
+    const seen = new Set();
     const results = rows.map(r => ({
       title: String(r?.title || r?.name || ''),
       url: String(r?.url || r?.link || ''),
       snippet: String(r?.snippet || r?.content || r?.description || ''),
-    })).filter(r => r.url && /^https?:\/\//.test(r.url)).slice(0, limit);
-    return { query: q, provider: c.provider, results };
+    })).filter(r => {
+      if (!r.url || !/^https?:\/\//.test(r.url)) return false;
+      const bare = r.url.replace(/[#?].*$/, '').replace(/\/+$/, '');
+      if (seen.has(bare)) return false;
+      seen.add(bare);
+      return true;
+    }).slice(0, limit);
+    const value = { query: q, provider: c.provider, results };
+    this.cache.set(cacheKey, { at: Date.now(), value });
+    if (this.cache.size > 64) this.cache.delete(this.cache.keys().next().value);
+    return value;
   }
 
   /** Strip HTML to readable text with a hard cap, for agent research without raw markup. */

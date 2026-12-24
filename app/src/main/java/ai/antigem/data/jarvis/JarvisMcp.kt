@@ -50,7 +50,7 @@ object JarvisMcp {
         "jarvis_task_start", "jarvis_task_reply", "jarvis_task_answer", "jarvis_task_stop", "jarvis_task_close",
         "jarvis_mission_set", "jarvis_mission_update", "jarvis_team_create", "jarvis_team_delete", "jarvis_resolve_permission",
         "jarvis_send_to_chat", "jarvis_new_chat", "jarvis_stop_all", "jarvis_stop_chat", "jarvis_new_session", "jarvis_delete_chat",
-        "jarvis_set_model"
+        "jarvis_set_model", "jarvis_schedule_create", "jarvis_schedule_remove", "jarvis_schedule_toggle"
     )
 
     /** What the voice chat may still do while the phone is locked: talk, nothing else. */
@@ -204,6 +204,21 @@ object JarvisMcp {
         put(tool("jarvis_team_list", "Your teams with their agent, model, project and role, and how many of their tasks are running.", emptyList(), managerId))
         put(tool("jarvis_team_delete", "Remove one of your teams (its tasks keep running).", listOf("name"), "name" to prop("string", "Team name"), managerId))
         // ---- everyday
+        put(tool("jarvis_schedule_create",
+            "Register scheduled work that the app hands to you when it is due: \"check the build every 30 minutes\", \"review the inbox daily at 08:00\". " +
+                "When it is due, a message with the prompt arrives here; do the work, then report. Recurring (every_minutes) or daily (at_time).",
+            listOf("title", "prompt"),
+            "title" to prop("string", "Short name, e.g. \"Build check\""),
+            "prompt" to prop("string", "What to do when it is due, complete on its own (\"Run gh run list for My-Coder, compare with the last check and tell the user what changed\")"),
+            "every_minutes" to prop("integer", "Repeat every N minutes (5 or more)"),
+            "at_time" to prop("string", "Daily at a fixed time, \"HH:MM\" 24-hour"),
+            managerId))
+        put(tool("jarvis_schedule_list", "Your scheduled tasks: id, title, cadence, whether enabled, and when each last ran.", emptyList(), managerId))
+        put(tool("jarvis_schedule_remove", "Remove a scheduled task by id (from jarvis_schedule_list).", listOf("id"),
+            "id" to prop("string", "The task id"), managerId))
+        put(tool("jarvis_schedule_toggle", "Pause or resume a scheduled task (paused tasks stop firing until resumed).", listOf("id"),
+            "id" to prop("string", "The task id"),
+            "enabled" to prop("boolean", "true to resume, false to pause"), managerId))
         put(tool("jarvis_set_timer",
             "Set a timer that My Agent announces out loud when it ends (cooking, laundry, breaks). Give seconds or minutes.",
             emptyList(),
@@ -539,6 +554,28 @@ object JarvisMcp {
                     else text(if (JarvisController.cancelTimer(args.optInt("id", -1))) "Cancelled." else "No such timer.")
                 }
                 "jarvis_get_health" -> health()
+                "jarvis_schedule_create" -> {
+                    val prompt = args.optString("prompt").trim()
+                    if (prompt.isEmpty()) return error("prompt is required: what should be done when the task is due")
+                    val every = args.optLong("every_minutes", 0)
+                    val at = args.optString("at_time").trim()
+                    if (every <= 0 && at.isBlank()) return error("Give every_minutes (5 or more) or at_time (\"HH:MM\").")
+                    if (every > 0 && at.isNotBlank()) return error("Give either every_minutes or at_time, not both.")
+                    if (at.isNotBlank() && !Regex("^\\d{1,2}:\\d{2}$").matches(at)) return error("at_time must be \"HH:MM\" (24-hour).")
+                    val t = JarvisSchedule.create(args.optString("title"), prompt, every, at)
+                    text("Scheduled \"${t.title}\": " + if (t.kind == "daily") "daily at ${t.atTime}." else "every ${t.everyMinutes} minutes. " +
+                        "The prompt arrives here when it is due; do the work, then report in one line.")
+                }
+                "jarvis_schedule_list" -> json(JSONObject().put("tasks", JSONArray().apply {
+                    JarvisSchedule.list().forEach { put(it.toJson()) }
+                }))
+                "jarvis_schedule_remove" -> text(if (JarvisSchedule.remove(args.optString("id").trim())) "Removed." else "No scheduled task with that id.")
+                "jarvis_schedule_toggle" -> {
+                    val id = args.optString("id").trim()
+                    if (JarvisSchedule.find(id) == null) return error("No scheduled task with that id.")
+                    JarvisSchedule.setEnabled(id, args.optBoolean("enabled", true))
+                    text("ok")
+                }
                 "jarvis_open_url" -> {
                     var u = args.optString("url").trim()
                     if (u.isEmpty()) return error("url is required")
@@ -717,6 +754,9 @@ object JarvisMcp {
         "jarvis_ide_search_code" -> "Searching the code"
         "jarvis_open_url" -> "Opening the page"
         "jarvis_set_timer", "jarvis_cancel_timer" -> "Setting a timer"
+        "jarvis_schedule_create" -> "Scheduling \"${args.optString("title").take(30)}\""
+        "jarvis_schedule_remove", "jarvis_schedule_toggle" -> "Updating scheduled tasks"
+        "jarvis_schedule_list" -> "Checking scheduled tasks"
         "jarvis_get_health" -> "Checking the system"
         "jarvis_github_status" -> "Checking GitHub"
         "jarvis_github_list_repos" -> "Looking at your repositories"

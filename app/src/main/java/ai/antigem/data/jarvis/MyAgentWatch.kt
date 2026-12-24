@@ -75,7 +75,10 @@ object MyAgentWatch {
         }
     }
 
-    private fun owner(): String? {
+    private fun owner(): String? = newsOwner()
+
+    /** Who receives the app's own news: the voice chat while voice is on, else the most recently used My Agent chat. */
+    internal fun newsOwner(): String? {
         if (!JarvisPreferences.enabled.value) return null
         if (JarvisPreferences.voiceAssistant.value && JarvisPreferences.agentKind != null) return JarvisManagers.VOICE
         // chat only: the most recently used My Agent text chat receives the news

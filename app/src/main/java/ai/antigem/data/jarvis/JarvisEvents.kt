@@ -108,6 +108,7 @@ object JarvisEvents {
         "app_command_done" -> "command finished"
         "app_install_done" -> "install finished"
         "app_install_failed" -> "install failed"
+        "schedule_due" -> "scheduled task due"
         else -> kind
     }
 
@@ -146,6 +147,7 @@ object JarvisEvents {
             "autopilot_paused" -> append("<nudge>\n${inner(body)}\n</nudge>\n")
             "app_command_done", "app_install_done" -> append("<task_reply>\n${inner(body)}\n</task_reply>\n")
             "app_install_failed" -> append("<error>\n${inner(body)}\n</error>\n")
+            "schedule_due" -> append("<nudge>\n${inner(body)}\n</nudge>\n")
         }
         append("</event>\n")
     }
@@ -170,6 +172,7 @@ object JarvisEvents {
         if ("app_command_done" in kinds) append("- A command in one of the user's chats stopped running (the event's task_id is that chat's id). The user asked you to watch it or it looks broken: read how it ended (jarvis_read_chat(id=<task_id>, role=\"assistant\", limit=2)) and report in one line. Nobody asked you about it and it looks fine: stay quiet.\n")
         if ("app_install_done" in kinds) append("- An install the app ran finished. Mention it in one line.\n")
         if ("app_install_failed" in kinds) append("- An install the app ran failed. Read the error, suggest the next step in one line.\n")
+        if ("schedule_due" in kinds) append("- A scheduled task came due (this is its moment, the user set it up in advance): do what the task's text says, then end your turn and report. It cannot be done right now: say exactly what is blocking, in one line.\n")
         append("- Start independent tasks in parallel (several jarvis_task_start calls in one turn).\n")
         append("- Then END YOUR TURN. Never wait for tasks: no sleep / timeout / watch / wait loops, no ScheduleWakeup or Monitor, no repeated jarvis_task_get / jarvis_task_list / jarvis_read_chat to see if they finished. The next news arrives by itself as a message like this one.")
     }
