@@ -199,8 +199,12 @@ export class ExtensionHost {
           method: ['GET', 'HEAD'].includes(args.method) ? args.method : 'GET',
           headers: { 'user-agent': 'My Coder Extension Host', ...(args.headers || {}) },
           lookup: (host, options, callback) => callback(null, pinned, pinned && pinned.includes(':') ? 6 : 4),
-        }, resolve);
+        }, res => { res.once('close', () => abort?.removeEventListener('abort', onAbort)); resolve(res); });
         request.on('error', reject);
+        // Downloads pass an AbortController so downloads.cancel can stop an in-flight request.
+        const abort = args.signal;
+        const onAbort = () => request.destroy(abort?.reason || new Error('Aborted'));
+        if (abort) { if (abort.aborted) onAbort(); else abort.addEventListener('abort', onAbort, { once: true }); }
         if (args.body != null) request.write(args.encoding === 'base64' && typeof args.body === 'string' ? Buffer.from(args.body, 'base64') : String(args.body));
         request.end();
       });
@@ -334,7 +338,25 @@ export class ExtensionHost {
     if (method === 'i18n.getAcceptLanguages') return ['en']; if (method === 'i18n.detectLanguage') return { isReliable: false, languages: [] };
     return this.browser.request(ctx, method, args);
   }
-  createAlarm(ext, name, info) { const previous = ext.alarms.get(name); if (previous) clearTimeout(previous.timer); const alarm = { name, scheduledTime: info.when ?? Date.now() + (info.delayInMinutes ?? info.periodInMinutes ?? 0) * 60000, ...(info.periodInMinutes ? { periodInMinutes: info.periodInMinutes } : {}) }; const fire = () => { this.broadcast(ext.id, 'alarms.onAlarm', [alarm]); if (alarm.periodInMinutes) { alarm.scheduledTime = Date.now() + alarm.periodInMinutes * 60000; scheduleNext(); } else ext.alarms.delete(name); this.saveState(ext); }; const scheduleNext = () => { const delay = Math.max(0, alarm.scheduledTime - Date.now()); const MAX_DELAY = 2147483647; const capped = Math.min(MAX_DELAY, delay); const timer = setTimeout(fire, capped); if (capped < delay) entry.timer = setTimeout(scheduleNext, MAX_DELAY); else entry.timer = timer; }; scheduleNext(); const entry = { info: alarm, timer: null }; ext.alarms.set(name, entry); this.saveState(ext); }
+  createAlarm(ext, name, info) {
+    const previous = ext.alarms.get(name); if (previous) clearTimeout(previous.timer);
+    const alarm = { name, scheduledTime: info.when ?? Date.now() + (info.delayInMinutes ?? info.periodInMinutes ?? 0) * 60000, ...(info.periodInMinutes ? { periodInMinutes: info.periodInMinutes } : {}) };
+    const entry = { info: alarm, timer: null };
+    const MAX_DELAY = 2147483647;
+    // One chained timer at a time: re-check the remaining delay on every wake so long periods work without
+    // firing early or stacking duplicate timers.
+    const tick = () => {
+      const remaining = alarm.scheduledTime - Date.now();
+      if (remaining > 0) { entry.timer = setTimeout(tick, Math.min(MAX_DELAY, remaining)); return; }
+      this.broadcast(ext.id, 'alarms.onAlarm', [alarm]);
+      if (alarm.periodInMinutes) { alarm.scheduledTime = Date.now() + alarm.periodInMinutes * 60000; tick(); }
+      else ext.alarms.delete(name);
+      this.saveState(ext);
+    };
+    ext.alarms.set(name, entry);
+    tick();
+    this.saveState(ext);
+  }
   filePath(value) { const home = path.resolve(process.env.HOME || path.dirname(this.options.root)); const resolved = path.resolve(String(value || '').replace(/^~(?=\/|$)/, home)); if (resolved !== home && !resolved.startsWith(home + path.sep) && !resolved.startsWith('/sdcard/')) throw new Error('File must be inside the app home or shared storage'); return resolved; }
   async nativeRequest(ctx, method, args) {
     this.permissions(ctx.extension, 'antigemFiles');

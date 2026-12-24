@@ -12994,6 +12994,7 @@
     "onboarding.packages.interrupted": "Installation interrupted.",
     "onboarding.packages.exitCode": "Installation failed with exit code {code}.",
     "onboarding.packages.closed": "The terminal closed before setup finished.",
+    "onboarding.packages.stalled": "Package installation stopped responding (no output for 8 minutes). Check your connection and retry.",
     "onboarding.linuxSetup.skipTitle": "Skip Linux setup?",
     "onboarding.linuxSetup.skipWarning": "Without Linux, you won’t have a local terminal or IDE tools. You can choose agents, but they won’t run on this phone until you install Linux. You can install it later in Settings → Where agents run, or connect to a server or PC.",
     "onboarding.linuxSetup.skipInstructions": "To skip setup, type the following text exactly.",

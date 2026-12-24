@@ -99,29 +99,45 @@ internal object TermuxPackages {
                     initialCommand = command, execShellAfterCommand = false, showExitNotice = false
                 ).also { _terminal.value = it }
             }
+            val lastActivity = java.util.concurrent.atomic.AtomicLong(android.os.SystemClock.elapsedRealtime())
+            val onOutput: () -> Unit = { lastActivity.set(android.os.SystemClock.elapsedRealtime()) }
+            session.addTextChangedListener(onOutput)
             val startupDeadline = android.os.SystemClock.elapsedRealtime() + 20_000
+            // A hung mirror, stalled apt download or unanswered prompt used to leave progress spinning forever.
+            // Bound silence (no status line AND no terminal output) once setup has begun; active installs never hit it.
+            val stallTimeout = 8 * 60 * 1000L
             var seen = 0
-            while (true) {
-                val exited = session.isExited.value
-                // Only act on complete records. A fast install may append several before the next poll.
-                val lines = status.readText().split('\n').dropLast(1)
-                for (line in lines.drop(seen)) {
-                    seen++
-                    if (line.startsWith("exit ")) {
-                        val code = line.substringAfter(' ')
-                        if (code == "0") return
-                        throw IOException(if (code == "130") L.onboarding.packages.interrupted
-                            else L.onboarding.packages.exitCode(code))
+            try {
+                while (true) {
+                    val exited = session.isExited.value
+                    // Only act on complete records. A fast install may append several before the next poll.
+                    val lines = status.readText().split('\n').dropLast(1)
+                    for (line in lines.drop(seen)) {
+                        seen++
+                        onOutput()
+                        if (line.startsWith("exit ")) {
+                            val code = line.substringAfter(' ')
+                            if (code == "0") return
+                            throw IOException(if (code == "130") L.onboarding.packages.interrupted
+                                else L.onboarding.packages.exitCode(code))
+                        }
+                        onStep(PackageStep.valueOf(line))
                     }
-                    onStep(PackageStep.valueOf(line))
+                    if (exited) throw IOException(L.onboarding.packages.closed)
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    // Only bound the wait for Bash to start the script.
+                    if (seen == 0 && now > startupDeadline) {
+                        withContext(Dispatchers.Main) { session.close() }
+                        throw IOException(L.onboarding.packages.closed)
+                    }
+                    if (seen > 0 && now - lastActivity.get() > stallTimeout) {
+                        withContext(Dispatchers.Main) { session.close() }
+                        throw IOException(L.onboarding.packages.stalled)
+                    }
+                    delay(250)
                 }
-                if (exited) throw IOException(L.onboarding.packages.closed)
-                // Never time out apt or interactive input. Only bound the wait for Bash to start the script.
-                if (seen == 0 && android.os.SystemClock.elapsedRealtime() > startupDeadline) {
-                    withContext(Dispatchers.Main) { session.close() }
-                    throw IOException(L.onboarding.packages.closed)
-                }
-                delay(250)
+            } finally {
+                session.removeTextChangedListener(onOutput)
             }
         } finally {
             dir.deleteRecursively()
