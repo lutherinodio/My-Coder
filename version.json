@@ -45,10 +45,11 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 179,
-    "version_name": "3.0.0-beta.8",
+    "version_code": 180,
+    "version_name": "3.0.0-beta.9",
     "changelog": [
-      "Your standing instructions now reach every agent as system policy — introduced as “System standing instructions” with binding language — so agents follow them instead of weighing them as optional preferences (chats, My Agent chats and the task chats it starts)"
+      "Standing instructions are now also delivered as a <system_instructions> XML block (marked binding, with a scope) next to the readable text, so agents can parse the rules as data — in chats, My Agent chats, task chats and every-message context",
+      "Outdated naming cleaned out of the app-context docs and comments (My Agent naming throughout)"
     ]
   },
   "alpha": {

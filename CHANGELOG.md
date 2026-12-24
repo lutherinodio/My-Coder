@@ -7,7 +7,12 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
-## 3.0.0-beta.8 (beta)
+## 3.0.0-beta.9 (beta)
+
+1. Standing instructions are now also delivered as a <system_instructions> XML block (marked binding, with a scope) next to the readable text, so agents can parse the rules as data — in chats, My Agent chats, task chats and every-message context
+2. Outdated naming cleaned out of the app-context docs and comments (My Agent naming throughout)
+
+## 3.0.0-beta.8 (beta) · 2026-12-24
 
 1. Your standing instructions now reach every agent as system policy — introduced as “System standing instructions” with binding language — so agents follow them instead of weighing them as optional preferences (chats, My Agent chats and the task chats it starts)
 

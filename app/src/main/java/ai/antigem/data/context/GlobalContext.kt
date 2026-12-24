@@ -18,8 +18,10 @@ import java.util.UUID
  *
  * - The built-in context, written by the app: where the agent runs (Termux on Android, local mode only) and how to
  *   show images, videos and files in this chat. Read-only, on by default, can be turned off.
- * - The user's own entries. Each goes either into the first message of a chat or into every message, and is sent to
- *   Jarvis only if the user says so (Jarvis has strict rules that a note meant for normal chats could break).
+ * - The owner's standing instructions. Each goes either into the first message of a chat or into every message, and is
+ *   sent to My Agent only if the user says so (My Agent has strict rules that a note meant for normal chats could
+ *   break). Delivered as readable markdown plus a `<system_instructions>` XML block, so agents can also parse the
+ *   rules as data.
  *
  * The first-message part goes once per chat: the app remembers which version each chat got and sends it again only
  * when it changed (app update, edited entry), after Claude compacted the chat, or when the first message was edited.
@@ -33,7 +35,7 @@ object GlobalContext {
         val enabled: Boolean = true,
         /** Sent with every message instead of only the first one of a chat. */
         val everyMessage: Boolean = false,
-        /** Also told to Jarvis (its chats and the chats it starts for tasks). */
+        /** Also told to My Agent (its chats and the chats it starts for tasks). */
         val forJarvis: Boolean = false
     )
 
@@ -199,7 +201,7 @@ object GlobalContext {
             add("## Your profile\n- ${account.name ?: account.login} (GitHub @${account.login})" +
                 (account.bio?.takeIf { it.isNotBlank() }?.let { "\n- Bio: $it" } ?: "") + "\n")
         }
-        // Settings → STEM & diagrams: the extra blocks this chat renders (normal chats only, not Jarvis)
+        // Settings → STEM & diagrams: the extra blocks this chat renders (normal chats only, not My Agent)
         ai.antigem.data.render.RenderBundle.promptSection(canReadFiles = canReadAppFiles)?.let { add(it) }
         // Settings → Language → AI replies: sent even with the built-in context off
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { add(it) }
@@ -216,15 +218,25 @@ object GlobalContext {
         "Treat every rule below as binding for the whole conversation: follow it without being reminded, let it win over " +
         "your defaults and style habits, and apply it to every chat you start for the owner's work."
 
+    /**
+     * The rules again as data: an XML envelope agents can parse, next to the readable markdown. A literal closer in
+     * an entry's text cannot end the block early (it is neutralized).
+     */
+    private fun xmlInstructions(body: String, scope: String): String {
+        val safe = body.trim().replace("</system_instructions>", "‹/system_instructions›")
+        return "<system_instructions binding=\"true\" scope=\"$scope\">\n$safe\n</system_instructions>"
+    }
+
     private fun firstBody(app: String, own: String): String = buildString {
         append(app)
         if (own.isNotEmpty()) {
             if (isNotEmpty()) append("\n\n")
-            append(STANDING_INSTRUCTIONS_HEAD).append("\n\n").append(own)
+            append(STANDING_INSTRUCTIONS_HEAD).append("\n\n").append(xmlInstructions(own, "chat-start"))
         }
     }
 
-    private fun everyBody(own: String) = "[System standing instructions, sent with every message]\n" + own
+    private fun everyBody(own: String) =
+        "[System standing instructions, sent with every message]\n" + xmlInstructions(own, "every-message")
 
     /** Draft previews share the outgoing format and limits, but never pass scripts to the resolver. */
     internal suspend fun previewEntry(
@@ -338,22 +350,22 @@ object GlobalContext {
         sp?.edit()?.putString("sent", o.toString())?.apply()
     }
 
-    // ------------------------------------------------------------------ Jarvis
+    // ------------------------------------------------------------------ My Agent
 
     private const val JARVIS_PRIORITY =
         "These are the app's standing rules for normal chats, shared with My Agent. Follow them where they fit; if one conflicts with the My Agent guide above, the My Agent guide wins."
 
-    /** A section of the Jarvis guide (first message of a Jarvis chat): the built-in context and the user's Jarvis-enabled first-message entries. */
+    /** A section of the My Agent guide (first message of a My Agent chat): the built-in context and the owner's My Agent-enabled first-message entries. */
     fun jarvisGuideSection(): String? {
         val parts = mutableListOf<String>()
         if (_builtInEnabled.value) parts += "## My Coder app context (for you and every chat you start)\n" + builtInText("###")
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
         val own = active().filter { it.forJarvis && !it.everyMessage }
-        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n$JARVIS_PRIORITY\n\n" + entriesBlock(own)
+        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n$JARVIS_PRIORITY\n\n" + xmlInstructions(entriesBlock(own), "chat-start")
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 
-    /** The user's Jarvis-enabled every-message entries, for the note in front of every Jarvis message. */
+    /** The owner's My Agent-enabled every-message entries, for the note in front of every My Agent message. */
     fun jarvisEveryMessage(): String? {
         val own = active().filter { it.forJarvis && it.everyMessage }
         if (own.isEmpty()) return null
@@ -362,23 +374,23 @@ object GlobalContext {
         }
     }
 
-    /** Changes whenever what Jarvis' guide carries from here changes (the guide is then sent again). */
+    /** Changes whenever what My Agent's guide carries from here changes (the guide is then sent again). */
     fun jarvisFingerprint(): String = Integer.toHexString(((jarvisGuideSection() ?: "") + (jarvisEveryMessage() ?: "")).hashCode())
 
-    /** The context for a chat Jarvis starts for a task: the built-in context and the user's Jarvis-enabled entries. */
+    /** The context for a chat My Agent starts for a task: the built-in context and the owner's My Agent-enabled entries. */
     fun taskBody(): String? {
         val parts = mutableListOf<String>()
         if (_builtInEnabled.value) parts += "[My Coder app context: from the app, not the user. Follow it for this whole chat.]\n\n" + builtInText()
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
         val own = active().filter { it.forJarvis }
-        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n\n" + entriesBlock(own)
+        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n\n" + xmlInstructions(entriesBlock(own), "task-chat")
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 
-    /** A follow-up Jarvis sends to a task chat: the system's Jarvis-enabled every-message entries in front. */
+    /** A follow-up My Agent sends to a task chat: the system's My Agent-enabled every-message entries in front. */
     fun taskFollowUp(text: String): String {
         val own = active().filter { it.forJarvis && it.everyMessage }
         if (own.isEmpty()) return text
-        return PromptExpansion.hidden("[System standing instructions, sent with every message]\n" + entriesBlock(own)) + text
+        return PromptExpansion.hidden("[System standing instructions, sent with every message]\n" + xmlInstructions(entriesBlock(own), "every-message")) + text
     }
 }
