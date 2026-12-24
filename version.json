@@ -48,9 +48,15 @@
     "version_code": 176,
     "version_name": "3.0.0-beta.5",
     "changelog": [
-      "Added a customizable bottom navigation bar. Pin and reorder your favorite pages in Settings → Chat & navigation → Bottom navigation",
-      "Fixed a database version mismatch that could prevent Teams from opening after an update. Your existing chats and team data are preserved",
-      "Network Interceptor now checks its engine at startup and automatically repairs it if a terminal package update replaced it"
+      "Tool calls show the complete command instead of cutting it off after one line, and successful calls are green while failed ones are red",
+      "Rich Markdown viewer with GitHub-style rendering and per-language syntax highlighting in code and files",
+      "File lists are easier to read: larger icons and text with wider spacing",
+      "Terminal: polished extra-keys bar and theme-aware colors on light themes",
+      "Added NVIDIA NIM decision and embedding models plus a custom search provider (SearxNG, Brave or custom JSON), each with ready-made agent tools",
+      "Extension platform gained agent-facing tools, a SSRF-pinned network fetch and several lifecycle fixes (alarms, aborts, concurrent loads)",
+      "API providers retry transient failures, and Linux installs detect stalls and fail with a clear error instead of hanging silently",
+      "Account section shows your GitHub profile, and standing instructions reaching the agent are attributed to the system, not the user",
+      "Releases ship a single arm64 APK; the chroot and x86_64 variants are gone"
     ]
   },
   "alpha": {
