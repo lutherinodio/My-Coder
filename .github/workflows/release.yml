@@ -8,6 +8,11 @@ on:
       - 'version.json'
   workflow_dispatch:
 
+# One release at a time: concurrent runs race on the CHANGELOG commit and the netcap publish.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -149,6 +154,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update CHANGELOG.md for ${RELEASE_TAG}"
-          # another commit may have landed during the build
-          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+          # another commit may have landed during the build; CI's regeneration is authoritative
+          git pull --rebase -X theirs --autostash origin "$GITHUB_REF_NAME" || {
+            git rebase --abort 2>/dev/null || true
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            python3 scripts/changelog_history.py
+            git add CHANGELOG.md
+            git commit -m "Update CHANGELOG.md for ${RELEASE_TAG}" || exit 0
+          }
           git push origin "HEAD:$GITHUB_REF_NAME"
