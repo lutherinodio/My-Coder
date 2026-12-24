@@ -15,7 +15,7 @@
 - **Code editor and Git** — touch-friendly editor, diffs, commit, pull and push, GitHub sign-in.
 - **Browser** — preview your site, let the agent click around, or drive it with Playwright and Puppeteer.
 - **MCP servers, plugins, skills, mini apps** — extend the agents with one tap or a ZIP.
-- **Voice (Jarvis), themes, pets, floating chat** — the phone, your way.
+- **My Agent (voice optional), themes, pets, floating chat** — the phone, your way.
 
 Full user documentation: [antigem.github.io/docs](https://antigem.github.io/docs/) (upstream docs, equally valid for this build). Fork release history: [CHANGELOG.md](CHANGELOG.md).
 
