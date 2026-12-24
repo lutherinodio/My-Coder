@@ -25,6 +25,7 @@ export class ExtensionHost {
     this.options = { bridgeUrl: process.env.AGY_BRIDGE_URL || 'http://127.0.0.1:8765', deviceId: process.env.AGY_DEVICE_ID || process.env.DEVICE_ID || '', root: ROOT, hostPort: 8865, ...options };
     this.logs = []; this.extensions = new Map(); this.toolRegistry = new Map(); this.contexts = new Map(); this.pendingMessages = new Map(); this.ports = new Map();
     this.mcpToolStreams = new Map();
+    this._loading = new Map();
     this.browser = new BrowserAPI(this); this.sequence = 0; this.downloads = new Map(); this.downloadCounter = 0; this.closed = false; this.polling = false; this.disabledIds = new Set();
     this.stateRoot = options.stateRoot || path.join(this.options.root, '.antigem-state'); this.server = null;
   }
@@ -110,6 +111,8 @@ export class ExtensionHost {
     if (a === 192 && b === 168) return false;
     if (a === 169 && b === 254) return false;
     if (a === 100 && b >= 64 && b <= 127) return false;
+    if (a === 198 && (b === 18 || b === 19)) return false; // 198.18.0.0/15
+    if (a >= 224) return false; // multicast (224-239) + reserved (240-255)
     return true;
   }
 
@@ -137,10 +140,10 @@ export class ExtensionHost {
     child.on('exit', (code, signal) => {
       if (!ext.helper?.desired || this.closed) { this.recordLog(ext.id, 'info', [`helper stopped (code ${code} ${signal || ''})`]); return; }
       if (helper.restart === false) { ext.helper = null; return; }
-      // restart with a fixed backoff while the extension stays enabled (host shutdown stops it for good)
+      // restart with a fixed backoff while the extension stays loaded (host shutdown stops it for good)
       this.recordLog(ext.id, 'info', [`helper exited (code ${code} ${signal || ''}); restarting in 5s`]);
       ext.helper = null;
-      setTimeout(() => { if (!this.closed) Promise.resolve().then(() => this.startHelper(ext)).catch(e => this.recordLog(ext.id, 'error', [`helper restart failed: ${e.message}`])); }, 5000).unref?.();
+      setTimeout(() => { if (!this.closed && this.extensions.get(ext.id) === ext) Promise.resolve().then(() => this.startHelper(ext)).catch(e => this.recordLog(ext.id, 'error', [`helper restart failed: ${e.message}`])); }, 5000).unref?.();
     });
     const health = helper.health?.url;
     if (health) {
@@ -175,7 +178,13 @@ export class ExtensionHost {
     const maxBytes = Math.min(64 * 1024 * 1024, Math.max(1, args.maxBytes || 32 * 1024 * 1024));
     const allows = host => (ctx.extension.manifest.fetch_allow_hosts || []).includes(host);
     const validate = async host => {
-      if (allows(host)) return null; // explicitly allowed host: connect normally (e.g. a local helper service)
+      if (allows(host)) {
+        // for allowed hosts, do a proper DNS lookup and return the IP for pinning
+        const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
+        const publicAddrs = addrs.filter(({ address }) => this.isPublicIp(address));
+        if (!publicAddrs.length) throw new Error(`antigem.fetch: no public address for allowed host ${host}`);
+        return publicAddrs[0].address;
+      }
       const addrs = await dns.promises.lookup(host, { all: true, verbatim: true });
       for (const { address } of addrs) if (!this.isPublicIp(address)) throw new Error(`antigem.fetch: blocked non-public address for ${host} (allow it with fetch_allow_hosts)`);
       return addrs[0]?.address || null;
@@ -190,7 +199,7 @@ export class ExtensionHost {
         const request = transport.request(target, {
           method: ['GET', 'HEAD'].includes(args.method) ? args.method : 'GET',
           headers: { 'user-agent': 'My Coder Extension Host', ...(args.headers || {}) },
-          lookup: (host, options, callback) => callback(null, pinned || host, pinned && pinned.includes(':') ? 6 : 4),
+          lookup: (host, options, callback) => callback(null, pinned, pinned && pinned.includes(':') ? 6 : 4),
         }, resolve);
         request.on('error', reject);
         if (args.body != null) request.write(args.encoding === 'base64' && typeof args.body === 'string' ? Buffer.from(args.body, 'base64') : String(args.body));
@@ -213,10 +222,19 @@ export class ExtensionHost {
     const dir = fs.realpathSync(directory); const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
     const id = manifest.id || path.basename(dir); if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid extension id');
     if (this.extensions.has(id)) { if (this.extensions.get(id).dir === dir) return this.extensions.get(id); throw new Error(`Duplicate extension id: ${id}`); }
+    if (this._loading.has(id)) return this._loading.get(id);
     if (![2, 3].includes(manifest.manifest_version)) throw new Error('Only manifest versions 2 and 3 are supported');
+    const loadPromise = (async () => {
+      try { return await this._doLoadExtension(dir, manifest, id); } finally { this._loading.delete(id); }
+    })();
+    this._loading.set(id, loadPromise);
+    return loadPromise;
+  }
+
+  async _doLoadExtension(dir, manifest, id) {
     await this.dataFiles(dir, manifest);
-    await this.startHelper(ext);
     const state = this.readState({ id }); const ext = { id, dir, manifest, enabled: true, worldName: `antigem:${id}:${randomUUID()}`, binding: '__antigem_' + randomBytes(12).toString('hex'), resourceToken: randomBytes(24).toString('hex'), storage: { local: state.local || {}, sync: state.sync || {}, session: {} }, alarms: new Map(), scripts: [], registrations: new Map(), dynamicScripts: [], action: {}, sidePanel: {}, contexts: [] };
+    await this.startHelper(ext);
     if (manifest.default_locale) { try { manifest.__messages = JSON.parse(fs.readFileSync(safeFile(dir, `_locales/${manifest.default_locale}/messages.json`), 'utf8')); } catch {} }
     // Tool names are unique within an extension; separate MCP servers may reuse a name.
     const names = new Set();
@@ -251,7 +269,7 @@ export class ExtensionHost {
       this.send(ctx, 'runtime.onStartup');
       for (const alarm of state.alarms || []) this.createAlarm(ext, alarm.name, { when: alarm.scheduledTime, periodInMinutes: alarm.periodInMinutes });
       this.saveState(ext);
-    } catch (error) { this.recordLog(id,'error',[error]);this.extensions.delete(id); for(const [key,entry] of this.toolRegistry)if(entry.extension===ext)this.toolRegistry.delete(key);for(const alarm of ext.alarms.values())clearTimeout(alarm.timer);this.dropContext(ctx);throw new Error(`Failed to load ${id}: ${error.message}`); }
+    } catch (error) { this.recordLog(id,'error',[error]); this.stopHelper(ext); this.extensions.delete(id); for(const [key,entry] of this.toolRegistry)if(entry.extension===ext)this.toolRegistry.delete(key);for(const alarm of ext.alarms.values())clearTimeout(alarm.timer);this.dropContext(ctx);throw new Error(`Failed to load ${id}: ${error.message}`); }
     this.notifyMcpToolsChanged(id);
     console.error(`[ExtensionHost] Loaded ${manifest.name || id} (${(manifest.mcp_tools || []).length} tools)`);
     return ext;
@@ -317,7 +335,7 @@ export class ExtensionHost {
     if (method === 'i18n.getAcceptLanguages') return ['en']; if (method === 'i18n.detectLanguage') return { isReliable: false, languages: [] };
     return this.browser.request(ctx, method, args);
   }
-  createAlarm(ext, name, info) { const previous = ext.alarms.get(name); if (previous) clearTimeout(previous.timer); const alarm = { name, scheduledTime: info.when ?? Date.now() + (info.delayInMinutes ?? info.periodInMinutes ?? 0) * 60000, ...(info.periodInMinutes ? { periodInMinutes: info.periodInMinutes } : {}) }; const fire = () => { this.broadcast(ext.id, 'alarms.onAlarm', [alarm]); if (alarm.periodInMinutes) { alarm.scheduledTime = Date.now() + alarm.periodInMinutes * 60000; entry.timer = setTimeout(fire, alarm.periodInMinutes * 60000); } else ext.alarms.delete(name); this.saveState(ext); }; const entry = { info: alarm, timer: setTimeout(fire, Math.min(2147483647, Math.max(0, alarm.scheduledTime - Date.now()))) }; ext.alarms.set(name, entry); this.saveState(ext); }
+  createAlarm(ext, name, info) { const previous = ext.alarms.get(name); if (previous) clearTimeout(previous.timer); const alarm = { name, scheduledTime: info.when ?? Date.now() + (info.delayInMinutes ?? info.periodInMinutes ?? 0) * 60000, ...(info.periodInMinutes ? { periodInMinutes: info.periodInMinutes } : {}) }; const fire = () => { this.broadcast(ext.id, 'alarms.onAlarm', [alarm]); if (alarm.periodInMinutes) { alarm.scheduledTime = Date.now() + alarm.periodInMinutes * 60000; scheduleNext(); } else ext.alarms.delete(name); this.saveState(ext); }; const scheduleNext = () => { const delay = Math.max(0, alarm.scheduledTime - Date.now()); const MAX_DELAY = 2147483647; const capped = Math.min(MAX_DELAY, delay); const timer = setTimeout(fire, capped); if (capped < delay) entry.timer = setTimeout(scheduleNext, MAX_DELAY); else entry.timer = timer; }; scheduleNext(); const entry = { info: alarm, timer: null }; ext.alarms.set(name, entry); this.saveState(ext); }
   filePath(value) { const home = path.resolve(process.env.HOME || path.dirname(this.options.root)); const resolved = path.resolve(String(value || '').replace(/^~(?=\/|$)/, home)); if (resolved !== home && !resolved.startsWith(home + path.sep) && !resolved.startsWith('/sdcard/')) throw new Error('File must be inside the app home or shared storage'); return resolved; }
   async nativeRequest(ctx, method, args) {
     this.permissions(ctx.extension, 'antigemFiles');
@@ -329,7 +347,22 @@ export class ExtensionHost {
     if (method === 'antigem.stat') { const file = this.filePath(args.path); const s = fs.statSync(file); return { path: file, size: s.size, modified: s.mtimeMs, isFile: s.isFile() }; }
     if (method === 'antigem.readFile') { const file = this.filePath(args.path); const data = fs.readFileSync(file); return args.encoding === 'base64' ? data.toString('base64') : data.toString('utf8'); }
     if (method === 'antigem.writeFile') { const file = this.filePath(args.path); fs.mkdirSync(path.dirname(file), { recursive: true }); (args.append ? fs.appendFileSync : fs.writeFileSync)(file, args.data, args.encoding === 'base64' ? 'base64' : 'utf8'); return { path: file }; }
-    if (method === 'antigem.download') { const file = this.filePath(args.path); if (args.reuse && fs.existsSync(file) && fs.statSync(file).size) return { path: file }; const response = await fetch(args.url, { signal: AbortSignal.timeout(180000) }); if (!response.ok) throw new Error(`Download HTTP ${response.status}`); fs.mkdirSync(path.dirname(file), { recursive: true }); const temp = file + '.' + randomUUID() + '.tmp'; try { const handle = fs.createWriteStream(temp); const { pipeline } = await import('node:stream/promises'); const { Readable } = await import('node:stream'); await pipeline(Readable.fromWeb(response.body), handle); fs.renameSync(temp, file); } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); } return { path: file }; }
+    if (method === 'antigem.download') {
+      const file = this.filePath(args.path);
+      if (args.reuse && fs.existsSync(file) && fs.statSync(file).size) return { path: file };
+      const response = await this.nativeFetch({ extension: ctx.extension }, { url: args.url, encoding: 'base64', maxBytes: 64 * 1024 * 1024 });
+      if (!response.ok) throw new Error(`Download HTTP ${response.status}`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const temp = file + '.' + randomUUID() + '.tmp';
+      try {
+        fs.writeFileSync(temp, Buffer.from(response.body, 'base64'));
+        fs.renameSync(temp, file);
+      } catch (err) {
+        if (fs.existsSync(temp)) fs.unlinkSync(temp);
+        throw err;
+      }
+      return { path: file };
+    }
     if (method === 'antigem.fetch') return this.nativeFetch(ctx, args);
     if (method === 'antigem.mediaFrame' || method === 'antigem.mediaInfo') return this.browser.bridge(method.endsWith('mediaFrame') ? 'media/frame' : 'media/info', { ...args, path: this.filePath(args.path) });
     throw new Error(`Unsupported native operation ${method}`);
@@ -342,7 +375,7 @@ export class ExtensionHost {
       let filename = path.join(dir, name); if (options.conflictAction !== 'overwrite') { const original = filename; let n = 1; while (fs.existsSync(filename)) filename = path.join(path.dirname(original), `${path.basename(original, path.extname(original))} (${n++})${path.extname(original)}`); }
       const id = ++this.downloadCounter, abort = new AbortController(); const item = { id, url: options.url, finalUrl: options.url, filename, state: 'in_progress', paused: false, canResume: false, bytesReceived: 0, totalBytes: -1, fileSize: -1, exists: false, startTime: new Date().toISOString(), byExtensionId: ctx.extension.id, incognito: false };
       this.downloads.set(id, { item, abort }); this.broadcast(ctx.extension.id, 'downloads.onCreated', [item]);
-      (async () => { try { const response = await fetch(options.url, { signal: abort.signal }); if (!response.ok) throw new Error(`HTTP ${response.status}`); item.finalUrl = response.url; item.mime = response.headers.get('content-type') || ''; item.totalBytes = Number(response.headers.get('content-length') || -1); const { pipeline } = await import('node:stream/promises'); const { Readable, Transform } = await import('node:stream'); await pipeline(Readable.fromWeb(response.body), new Transform({ transform(chunk, encoding, next) { item.bytesReceived += chunk.length; next(null, chunk); } }), fs.createWriteStream(filename)); item.state = 'complete'; item.exists = true; item.fileSize = item.bytesReceived; item.endTime = new Date().toISOString(); this.broadcast(ctx.extension.id, 'downloads.onChanged', [{ id, state: { previous: 'in_progress', current: 'complete' } }]); } catch (error) { item.state = 'interrupted'; item.error = error.message; fs.rmSync(filename, { force: true }); this.broadcast(ctx.extension.id, 'downloads.onChanged', [{ id, state: { previous: 'in_progress', current: 'interrupted' }, error: { current: error.message } }]); } })(); return id;
+      (async () => { try { const response = await this.nativeFetch({ extension: ctx.extension }, { url: options.url, encoding: 'base64', maxBytes: 64 * 1024 * 1024, signal: abort.signal }); if (!response.ok) throw new Error(`HTTP ${response.status}`); item.finalUrl = response.url; item.mime = response.headers.get('content-type') || ''; item.totalBytes = Number(response.headers.get('content-length') || -1); const { pipeline } = await import('node:stream/promises'); const { Readable, Transform } = await import('node:stream'); await pipeline(Readable.fromWeb(response.body), new Transform({ transform(chunk, encoding, next) { item.bytesReceived += chunk.length; next(null, chunk); } }), fs.createWriteStream(filename)); item.state = 'complete'; item.exists = true; item.fileSize = item.bytesReceived; item.endTime = new Date().toISOString(); this.broadcast(ctx.extension.id, 'downloads.onChanged', [{ id, state: { previous: 'in_progress', current: 'complete' } }]); } catch (error) { item.state = 'interrupted'; item.error = error.message; fs.rmSync(filename, { force: true }); this.broadcast(ctx.extension.id, 'downloads.onChanged', [{ id, state: { previous: 'in_progress', current: 'interrupted' }, error: { current: error.message } }]); } })(); return id;
     }
     const query = args[0] || {}; const entries = [...this.downloads.values()].filter(d => d.item.byExtensionId === ctx.extension.id);
     if (method === 'downloads.search') return entries.map(d => d.item).filter(d => (query.id == null || d.id === query.id) && (!query.state || d.state === query.state) && (!query.query || query.query.every(q => d.filename.includes(q) || d.url.includes(q)))).slice(0, query.limit || 100);
@@ -392,8 +425,8 @@ export class ExtensionHost {
       }
     }
   }
-  async resetRegistrations(ext) { for (const reg of ext.registrations.values()) for (const identifier of reg.ids) await reg.connection.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {}); ext.registrations.clear(); }
-  async unload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); ext.enabled = false; this.stopHelper(ext); await this.resetRegistrations(ext); for (const a of ext.alarms.values()) clearTimeout(a.timer); for (const ctx of [...this.contexts.values()]) if (ctx.extension === ext) this.dropContext(ctx); for (const [name, entry] of this.toolRegistry) if (entry.extension === ext) this.toolRegistry.delete(name); for(const ids of this.browser.debuggers.values())ids.delete(id);this.extensions.delete(id); }
+  async resetRegistrations(ext) { for (const reg of ext.registrations.values()) { for (const identifier of reg.ids) { await reg.connection.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {}); } } ext.registrations.clear(); }
+  async unload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); ext.enabled = false; this.stopHelper(ext); /* destroy MCP streams for this extension */ for (const [res, extId] of this.mcpToolStreams) { if (extId === id) { try { res.end(); } catch {} this.mcpToolStreams.delete(res); } } await this.resetRegistrations(ext); for (const a of ext.alarms.values()) { clearTimeout(a.timer); } for (const ctx of [...this.contexts.values()]) { if (ctx.extension === ext) this.dropContext(ctx); } for (const [name, entry] of this.toolRegistry) { if (entry.extension === ext) this.toolRegistry.delete(name); } for (const ids of this.browser.debuggers.values()) { ids.delete(id); } this.extensions.delete(id); }
   async reload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); const dir = ext.dir; await this.unload(id); return this.loadExtension(dir); }
   listTools(extensionId) { const tools = [...this.toolRegistry.values()].filter(e => e.extension.enabled && (extensionId === undefined || e.extension.id === extensionId)).map(e => ({ name: e.spec.name, description: e.spec.description || '', inputSchema: e.spec.inputSchema || { type: 'object', properties: {} } })); return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name))); }
   // Skill tools are added to every extension that has skills/*.md; a tool the extension declares itself takes precedence.

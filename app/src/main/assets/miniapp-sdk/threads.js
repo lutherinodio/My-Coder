@@ -96,6 +96,10 @@
         if (ev && ev.preventDefault) ev.preventDefault();
         var job = slot.job;
         slot.job = null;
+        // retire the dead worker: pump() would keep handing jobs to it and their promises would hang
+        var idx = slots.indexOf(slot);
+        if (idx >= 0) slots.splice(idx, 1);
+        try { slot.w.terminate(); } catch (e) {}
         if (job) job.reject(new Error((ev && ev.message) || 'Thread crashed'));
         pump();
       };
