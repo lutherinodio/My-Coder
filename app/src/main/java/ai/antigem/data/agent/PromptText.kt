@@ -4,18 +4,26 @@ import ai.antigem.domain.model.ChatAttachment
 
 /** Pure text helpers shared by PromptExpansion, AttachedFiles and portable agent backends. */
 internal object PromptText {
-    private const val TAG = "antigem-expansion"
-    private val BLOCK = Regex("<$TAG command=\"([^\"]*)\">[\\s\\S]*?</$TAG>")
+    /** The hidden `<mycoder-expansion command="…">` blocks; `antigem-expansion` is the old name, still in old chats. */
+    internal const val TAG = "mycoder-expansion"
+    private const val OLD_TAG = "antigem-expansion"
+    private val TAG_NAME = "(?:$TAG|$OLD_TAG)"
+    internal val BLOCK = Regex("<$TAG_NAME command=\"([^\"]*)\">[\\s\\S]*?</$TAG_NAME>")
     private val ATTACHED_FILES = Regex("<attached-files>[\\s\\S]*?</attached-files>")
 
+    /** A closer inside a variable value would end the block early; the word joiner keeps the text but breaks the tag. */
+    internal fun breakClosers(value: String): String =
+        value.replace("</$TAG>", "</$TAG\u2060>").replace("</$OLD_TAG>", "</$OLD_TAG\u2060>")
+
     fun collapse(text: String): String =
-        if (!text.contains("<$TAG ")) text else BLOCK.replace(text) { unescape(it.groupValues[1]) }
+        if (!text.contains("<$TAG ") && !text.contains("<$OLD_TAG ")) text else BLOCK.replace(text) { unescape(it.groupValues[1]) }
 
     fun cleanTitle(title: String): String {
-        if (!title.contains("<$TAG") && !title.contains("<attached-files>")) return title
+        if (!title.contains("<$TAG") && !title.contains("<$OLD_TAG") && !title.contains("<attached-files>")) return title
         return collapse(title)
             .replace(ATTACHED_FILES, "")
             .substringBefore("<$TAG")
+            .substringBefore("<$OLD_TAG")
             .substringBefore("<attached-files>")
             .trim()
     }

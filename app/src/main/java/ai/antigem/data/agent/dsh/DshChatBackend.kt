@@ -1780,8 +1780,8 @@ class DshChatBackend(
         // (no /permission: dsh mounts its permission presets only with a confining sandbox, which Android has not)
         private val DSH_COMMANDS = setOf("/compact", "/plan", "/goal")
         private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp", "image/gif")
-        /** The app's hidden blocks (no visible label) at the start of a prompt. */
-        private val LEADING_HIDDEN = Regex("^(\\s*<antigem-expansion command=\"\">[\\s\\S]*?</antigem-expansion>)+\\s*")
+        /** The app's hidden blocks (no visible label) at the start of a prompt; the old antigem tag is in old chats. */
+        private val LEADING_HIDDEN = Regex("^(\\s*<(?:mycoder|antigem)-expansion command=\"\">[\\s\\S]*?</(?:mycoder|antigem)-expansion>)+\\s*")
         /** `user/message` kinds that are context for the model only. */
         private val HIDDEN_USER_KINDS = setOf("runtime-context", "skill-catalog", "time-context", "working-directory", "compact-checkpoint")
         /** Events that change the chat's plan mode, todo list or context use. */

@@ -1379,16 +1379,17 @@ private fun UserMessageDocumentItem(
  * A cost as money: "$0.22", "$0.0055"; a tiny one keeps its first two digits however small it is ("$0.000032",
  * "$0.00000041") instead of "$0.0000".
  */
-/** How many `<antigem-expansion` blocks (context My Coder added) a sent prompt has. */
+/** How many `<mycoder-expansion` blocks (context My Coder added) a sent prompt has; `antigem-` is the old name. */
 internal fun countContextBlocks(sent: String): Int {
-    val tag = "<antigem-expansion"
     var n = 0
-    var at = sent.indexOf(tag)
-    while (at >= 0) {
-        val next = sent.getOrNull(at + tag.length)
-        // the whole tag name, not a longer one ("<antigem-expansions")
-        if (next == null || !(next.isLetterOrDigit() || next == '_')) n++
-        at = sent.indexOf(tag, at + tag.length)
+    for (tag in listOf("<mycoder-expansion", "<antigem-expansion")) {
+        var at = sent.indexOf(tag)
+        while (at >= 0) {
+            val next = sent.getOrNull(at + tag.length)
+            // the whole tag name, not a longer one ("<mycoder-expansions")
+            if (next == null || !(next.isLetterOrDigit() || next == '_')) n++
+            at = sent.indexOf(tag, at + tag.length)
+        }
     }
     return n
 }

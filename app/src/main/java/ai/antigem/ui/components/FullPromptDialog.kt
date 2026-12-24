@@ -49,7 +49,7 @@ import ai.antigem.domain.model.ChatMessage
 fun fullPromptOf(message: ChatMessage): String =
     message.rawContent?.takeIf { message.viaVoice && it.isNotBlank() } ?: message.sentContent ?: message.content
 
-private val HIDDEN_TAG = Regex("</?(antigem-expansion|attached-files)\\b[^>]*>")
+private val HIDDEN_TAG = Regex("</?((?:mycoder|antigem)-expansion|attached-files)\\b[^>]*>")
 
 /**
  * A user message exactly as it went to the agent, nothing hidden: the app's hidden parts (global context, Agent memory,
@@ -71,7 +71,7 @@ fun FullPromptDialog(prompt: String, attachmentCount: Int = 0, onDismiss: () -> 
             append(prompt.substring(last))
         }
     }
-    val hiddenBlocks = remember(prompt) { Regex("<antigem-expansion\\b").findAll(prompt).count() }
+    val hiddenBlocks = remember(prompt) { Regex("<(?:mycoder|antigem)-expansion\\b").findAll(prompt).count() }
     val stats = buildString {
         append("%,d characters · ~%,d tokens".format(prompt.length, (prompt.length + 3) / 4))
         if (hiddenBlocks > 0) append(" · $hiddenBlocks hidden block${if (hiddenBlocks == 1) "" else "s"}")
