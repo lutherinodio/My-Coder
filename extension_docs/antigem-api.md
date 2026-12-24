@@ -122,3 +122,18 @@ agents connected to it:
   `fetch_allow_hosts` (256 KB default cap)
 - `platform_data_files` — verify, and on `refresh:true` re-download, the manifest's checksummed
   `data_files`
+
+## NVIDIA NIM decision + embedding tools
+
+The extension MCP server also exposes NVIDIA NIM API (`https://integrate.api.nvidia.com/v1`)
+capabilities through `nvidia.mjs`, using `NVIDIA_API_KEY` from the environment or a local
+0600 config (`platform_nvidia_configure`, which never returns the key):
+
+- `platform_nvidia_status` — configured state, key hint, base URL, selected models
+- `platform_nvidia_configure` — set `api_key`, `base_url`, `decision_model`, `embedding_model`
+- `platform_decide` — deterministic (temperature 0) one-shot decision via the decision model
+  (default `nvidia/nemotron-3.5-bolt-e4b`)
+- `platform_embed` — text embedding via the embedding model
+  (default `nvidia/nemotron-3.5-embed-1b`, `input_type` query or passage)
+- `platform_index` — embed and save a local passage index for offline cosine search
+- `platform_semantic_search` — rank indexed (or inline) passages by cosine similarity

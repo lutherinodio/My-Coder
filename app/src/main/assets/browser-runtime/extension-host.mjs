@@ -13,6 +13,7 @@ import { createChromeAPI } from './chrome-api.mjs';
 import { createChromePolyfill } from './chrome-polyfill.mjs';
 import { BrowserAPI, matches, safeFile } from './browser-api.mjs';
 import { SKILL_TOOL_NAMES, listSkills, skillTools, callSkillTool, skillInstructions } from './skills.mjs';
+import { NvidiaService } from './nvidia.mjs';
 
 const ROOT = path.join(homedir(), 'extensions');
 const MCP_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']);
@@ -28,6 +29,7 @@ export class ExtensionHost {
     this._loading = new Map();
     this.browser = new BrowserAPI(this); this.sequence = 0; this.downloads = new Map(); this.downloadCounter = 0; this.closed = false; this.polling = false; this.disabledIds = new Set();
     this.stateRoot = options.stateRoot || path.join(this.options.root, '.antigem-state'); this.server = null;
+    this.nvidia = new NvidiaService(this.stateRoot);
   }
   recordLog(extensionId,level,args){const message=args.map(value=>{if(value?.stack)return value.stack;try{return typeof value==='string'?value:JSON.stringify(value)??String(value);}catch{return String(value);}}).join(' ').slice(0,8000);this.logs.push({extension_id:extensionId,time:Date.now(),level,message});if(this.logs.length>500)this.logs.splice(0,this.logs.length-500);}
   resourceBase(ext) { return `${this.baseUrl || `http://127.0.0.1:${this.options.hostPort}`}/extension/${ext.resourceToken}/`; }
@@ -456,7 +458,13 @@ export class ExtensionHost {
       tools.push(
         { name: 'platform_helper_status', description: 'Report the companion helper process started with this extension (running, pid, health URL, recent log lines).', inputSchema: { type: 'object', properties: { lines: { type: 'integer', description: 'Recent helper log lines to return (default 20)' } } } },
         { name: 'platform_fetch', description: 'CORS-free, SSRF-pinned HTTP request using this extension\'s fetch_allow_hosts. Reach a local helper service or public pages without CORS.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, method: { type: 'string' }, headers: { type: 'object' }, body: { type: 'string' }, encoding: { type: 'string', enum: ['text', 'base64'] }, maxBytes: { type: 'integer' } }, required: ['url'] } },
-        { name: 'platform_data_files', description: 'Verify (and re-download if missing or checksum-changed) this extension\'s manifest data_files.', inputSchema: { type: 'object', properties: { refresh: { type: 'boolean', description: 'Force re-download of already verified files' } } } }
+        { name: 'platform_data_files', description: 'Verify (and re-download if missing or checksum-changed) this extension\'s manifest data_files.', inputSchema: { type: 'object', properties: { refresh: { type: 'boolean', description: 'Force re-download of already verified files' } } } },
+        { name: 'platform_nvidia_status', description: 'Report NVIDIA NIM API configuration (configured, key hint, base URL, decision and embedding model). Never returns the key.', inputSchema: { type: 'object', properties: {} } },
+        { name: 'platform_nvidia_configure', description: 'Set the NVIDIA_API_KEY and/or model IDs for NVIDIA NIM (saved locally, mode 0600; never sent back).', inputSchema: { type: 'object', properties: { api_key: { type: 'string' }, decision_model: { type: 'string' }, embedding_model: { type: 'string' }, base_url: { type: 'string' } } } },
+        { name: 'platform_decide', description: 'Ask the NVIDIA decision model for a short deterministic answer or a choice from allowed options.', inputSchema: { type: 'object', properties: { prompt: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, system: { type: 'string' }, max_tokens: { type: 'integer' } }, required: ['prompt'] } },
+        { name: 'platform_embed', description: 'Get a text embedding from the NVIDIA embedding model (input_type query or passage).', inputSchema: { type: 'object', properties: { text: { type: 'string' }, input_type: { type: 'string', enum: ['query', 'passage'] } }, required: ['text'] } },
+        { name: 'platform_index', description: 'Embed and save a local passage index for semantic search.', inputSchema: { type: 'object', properties: { documents: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' } } } } }, required: ['documents'] } },
+        { name: 'platform_semantic_search', description: 'Rank passages by cosine similarity using NVIDIA embeddings (uses the saved index or inline passages).', inputSchema: { type: 'object', properties: { query: { type: 'string' }, k: { type: 'integer' }, passages: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, text: { type: 'string' } } } } }, required: ['query'] } }
       );
     }
     return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name)));
@@ -487,6 +495,12 @@ export class ExtensionHost {
         await this.dataFiles(agentExt.dir, agentExt.manifest);
         return { verified: files.map(f => f.path) };
       }
+      if (name === 'platform_nvidia_status') return this.nvidia.status();
+      if (name === 'platform_nvidia_configure') return this.nvidia.configure(args || {});
+      if (name === 'platform_decide') return this.nvidia.decide(args || {});
+      if (name === 'platform_embed') return this.nvidia.embed(args?.text, args?.input_type);
+      if (name === 'platform_index') return this.nvidia.index(args?.documents);
+      if (name === 'platform_semantic_search') return this.nvidia.search(args || {});
     }
     if (SKILL_TOOL_NAMES.includes(name) && !this.toolRegistry.has(JSON.stringify([extensionId, name])) && this.skillTools(extensionId).length) return callSkillTool(this.extensions.get(extensionId).dir, name, args);
     const entry = this.toolRegistry.get(JSON.stringify([extensionId, name]));
