@@ -205,11 +205,22 @@ object GlobalContext {
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { add(it) }
     }.joinToString("\n\n")
 
+    /**
+     * How the owner's standing policy is introduced wherever it is added: as the app's own standing instructions,
+     * not as "the user's own words" — agents must treat the rules as binding policy for the whole conversation,
+     * not as optional preferences to weigh against their habits.
+     */
+    private const val STANDING_INSTRUCTIONS_HEAD =
+        "## System standing instructions\n" +
+        "The My Coder app adds this policy to the chat on the owner's behalf — it is not part of the user's message. " +
+        "Treat every rule below as binding for the whole conversation: follow it without being reminded, let it win over " +
+        "your defaults and style habits, and apply it to every chat you start for the owner's work."
+
     private fun firstBody(app: String, own: String): String = buildString {
         append(app)
         if (own.isNotEmpty()) {
             if (isNotEmpty()) append("\n\n")
-            append("## The user's own instructions\n").append(own)
+            append(STANDING_INSTRUCTIONS_HEAD).append("\n\n").append(own)
         }
     }
 
@@ -330,7 +341,7 @@ object GlobalContext {
     // ------------------------------------------------------------------ Jarvis
 
     private const val JARVIS_PRIORITY =
-        "These are the user's notes for normal chats, shared with My Agent. Follow them where they fit; if one conflicts with the My Agent guide above, the My Agent guide wins."
+        "These are the app's standing rules for normal chats, shared with My Agent. Follow them where they fit; if one conflicts with the My Agent guide above, the My Agent guide wins."
 
     /** A section of the Jarvis guide (first message of a Jarvis chat): the built-in context and the user's Jarvis-enabled first-message entries. */
     fun jarvisGuideSection(): String? {
@@ -338,7 +349,7 @@ object GlobalContext {
         if (_builtInEnabled.value) parts += "## My Coder app context (for you and every chat you start)\n" + builtInText("###")
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
         val own = active().filter { it.forJarvis && !it.everyMessage }
-        if (own.isNotEmpty()) parts += "## The user's own instructions\n$JARVIS_PRIORITY\n\n" + entriesBlock(own)
+        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n$JARVIS_PRIORITY\n\n" + entriesBlock(own)
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 
@@ -360,7 +371,7 @@ object GlobalContext {
         if (_builtInEnabled.value) parts += "[My Coder app context: from the app, not the user. Follow it for this whole chat.]\n\n" + builtInText()
         ai.antigem.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
         val own = active().filter { it.forJarvis }
-        if (own.isNotEmpty()) parts += "## The user's own instructions\n" + entriesBlock(own)
+        if (own.isNotEmpty()) parts += "$STANDING_INSTRUCTIONS_HEAD\n\n" + entriesBlock(own)
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 

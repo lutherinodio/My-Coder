@@ -45,11 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 178,
-    "version_name": "3.0.0-beta.7",
+    "version_code": 179,
+    "version_name": "3.0.0-beta.8",
     "changelog": [
-      "Jarvis is now My Agent — an autonomous agent that reacts to your work by itself: long commands finishing in your chats, installs, approvals and its own delegated tasks reach it as events, and it decides whether to report, follow up or stay quiet. Everything user-visible is renamed; voice stays as an option and the jarvis_mcp protocol name is unchanged",
-      "The hidden context blocks around your standing instructions are tagged mycoder-expansion now; the old antigem tag is still recognized in old chats and on the PC bridge"
+      "Your standing instructions now reach every agent as system policy — introduced as “System standing instructions” with binding language — so agents follow them instead of weighing them as optional preferences (chats, My Agent chats and the task chats it starts)"
     ]
   },
   "alpha": {
