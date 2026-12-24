@@ -185,8 +185,8 @@ internal fun EntryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 1.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .combinedClickable(
                 onClickLabel = entryClickLabel(selecting, selected),
@@ -195,16 +195,16 @@ internal fun EntryRow(
                 onLongClick = onLongClick
             )
             .entryStateSemantics(selecting, selected, cut)
-            .padding(start = 10.dp, end = 2.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
             .alpha(if (dimmed || cut) 0.45f else if (entry.hidden) 0.7f else 1f),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        EntryIcon(entry, 42.dp, thumbnails)
+        EntryIcon(entry, 44.dp, thumbnails)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 entry.name,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = if (entry.isDir) FontWeight.SemiBold else FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -213,7 +213,7 @@ internal fun EntryRow(
             Spacer(Modifier.height(2.dp))
             Text(
                 subtitleOverride ?: entrySubtitle(entry),
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
