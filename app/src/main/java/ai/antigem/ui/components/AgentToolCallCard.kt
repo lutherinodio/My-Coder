@@ -304,15 +304,14 @@ fun AgentToolCallCard(
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            // Command / Target argument
+            // Command / Target argument: wrap the full command so it is never cut off on one line
+            // (the agent sees the whole string; the user must too).
             Text(
                 text = toolCall.command,
                 style = if (isBash || isMcp || isViewFile || isEditFile) ai.antigem.theme.ChatType.thinking.code
                     else ai.antigem.theme.ChatType.thinking.body,
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
 
