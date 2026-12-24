@@ -427,10 +427,51 @@ export class ExtensionHost {
   async resetRegistrations(ext) { for (const reg of ext.registrations.values()) { for (const identifier of reg.ids) { await reg.connection.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {}); } } ext.registrations.clear(); }
   async unload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); ext.enabled = false; this.stopHelper(ext); /* destroy MCP streams for this extension */ for (const [res, extId] of this.mcpToolStreams) { if (extId === id) { try { res.end(); } catch {} this.mcpToolStreams.delete(res); } } await this.resetRegistrations(ext); for (const a of ext.alarms.values()) { clearTimeout(a.timer); } for (const ctx of [...this.contexts.values()]) { if (ctx.extension === ext) this.dropContext(ctx); } for (const [name, entry] of this.toolRegistry) { if (entry.extension === ext) this.toolRegistry.delete(name); } for (const ids of this.browser.debuggers.values()) { ids.delete(id); } this.extensions.delete(id); }
   async reload(id) { const ext = this.extensions.get(id); if (!ext) throw new Error('Extension not found'); const dir = ext.dir; await this.unload(id); return this.loadExtension(dir); }
-  listTools(extensionId) { const tools = [...this.toolRegistry.values()].filter(e => e.extension.enabled && (extensionId === undefined || e.extension.id === extensionId)).map(e => ({ name: e.spec.name, description: e.spec.description || '', inputSchema: e.spec.inputSchema || { type: 'object', properties: {} } })); return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name))); }
+  listTools(extensionId) {
+    const tools = [...this.toolRegistry.values()].filter(e => e.extension.enabled && (extensionId === undefined || e.extension.id === extensionId)).map(e => ({ name: e.spec.name, description: e.spec.description || '', inputSchema: e.spec.inputSchema || { type: 'object', properties: {} } }));
+    // Agent-facing tools for this fork's extension platform, scoped to the extension whose MCP server was selected.
+    if (extensionId !== undefined && this.extensions.get(extensionId)?.enabled) {
+      tools.push(
+        { name: 'platform_helper_status', description: 'Report the companion helper process started with this extension (running, pid, health URL, recent log lines).', inputSchema: { type: 'object', properties: { lines: { type: 'integer', description: 'Recent helper log lines to return (default 20)' } } } },
+        { name: 'platform_fetch', description: 'CORS-free, SSRF-pinned HTTP request using this extension\'s fetch_allow_hosts. Reach a local helper service or public pages without CORS.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, method: { type: 'string' }, headers: { type: 'object' }, body: { type: 'string' }, encoding: { type: 'string', enum: ['text', 'base64'] }, maxBytes: { type: 'integer' } }, required: ['url'] } },
+        { name: 'platform_data_files', description: 'Verify (and re-download if missing or checksum-changed) this extension\'s manifest data_files.', inputSchema: { type: 'object', properties: { refresh: { type: 'boolean', description: 'Force re-download of already verified files' } } } }
+      );
+    }
+    return tools.concat(this.skillTools(extensionId).filter(t => !tools.some(own => own.name === t.name)));
+  }
   // Skill tools are added to every extension that has skills/*.md; a tool the extension declares itself takes precedence.
   skillTools(extensionId) { const ext = extensionId === undefined ? null : this.extensions.get(extensionId); if (!ext?.enabled) return []; try { const skills = listSkills(ext.dir); return skills.length ? skillTools(skills) : []; } catch (e) { console.error(`[${extensionId}] skills: ${e.message}`); return []; } }
-  async callTool(name, args = {}, extensionId) { if (SKILL_TOOL_NAMES.includes(name) && !this.toolRegistry.has(JSON.stringify([extensionId, name])) && this.skillTools(extensionId).length) return callSkillTool(this.extensions.get(extensionId).dir, name, args); const entry = this.toolRegistry.get(JSON.stringify([extensionId, name])); if (!entry?.extension.enabled) throw new Error(`Tool not found in extension ${extensionId || '(not selected)'}: ${name}`); const caller = this.context(entry.extension, 'mcp'); try { return await this.message(caller, { type: 'mcp_tool_call', tool: name, args }, { extensionId: entry.extension.id }); } finally { this.dropContext(caller); } }
+  async callTool(name, args = {}, extensionId) {
+    const agentExt = extensionId === undefined ? null : this.extensions.get(extensionId);
+    if (agentExt?.enabled && name.startsWith('platform_')) {
+      if (name === 'platform_helper_status') {
+        const lines = Math.min(100, Math.max(1, args?.lines || 20));
+        const helper = agentExt.helper;
+        return {
+          running: !!helper && helper.child.exitCode === null && helper.child.signalCode === null,
+          pid: helper?.child?.pid ?? null,
+          desired: helper?.desired === true,
+          health: agentExt.manifest.helper?.health?.url || null,
+          logs: this.logs.filter(l => l.extension_id === agentExt.id && /helper/.test(l.message)).slice(-lines).map(l => l.message)
+        };
+      }
+      if (name === 'platform_fetch') {
+        if (!(agentExt.manifest.permissions || []).includes('networkFetch')) throw new Error('platform_fetch: the extension must declare the networkFetch permission');
+        return this.nativeFetch({ extension: agentExt }, { ...(args || {}), maxBytes: args?.maxBytes || 256 * 1024 });
+      }
+      if (name === 'platform_data_files') {
+        const files = agentExt.manifest.data_files || [];
+        if (args?.refresh) for (const entry of files) { if (entry?.path) { try { fs.rmSync(path.resolve(fs.realpathSync(agentExt.dir), entry.path), { force: true }); } catch {} } }
+        await this.dataFiles(agentExt.dir, agentExt.manifest);
+        return { verified: files.map(f => f.path) };
+      }
+    }
+    if (SKILL_TOOL_NAMES.includes(name) && !this.toolRegistry.has(JSON.stringify([extensionId, name])) && this.skillTools(extensionId).length) return callSkillTool(this.extensions.get(extensionId).dir, name, args);
+    const entry = this.toolRegistry.get(JSON.stringify([extensionId, name]));
+    if (!entry?.extension.enabled) throw new Error(`Tool not found in extension ${extensionId || '(not selected)'}: ${name}`);
+    const caller = this.context(entry.extension, 'mcp');
+    try { return await this.message(caller, { type: 'mcp_tool_call', tool: name, args }, { extensionId: entry.extension.id }); } finally { this.dropContext(caller); }
+  }
   openMcpToolStream(extensionId, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
     this.mcpToolStreams.set(res, extensionId);

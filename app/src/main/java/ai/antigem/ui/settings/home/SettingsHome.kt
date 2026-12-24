@@ -2,7 +2,6 @@
 package ai.antigem.ui.settings.home
 
 import ai.antigem.i18n.L
-import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.ui.settings.SettingsRowItem
 import ai.antigem.ui.settings.SettingsSection
 import ai.antigem.ui.settings.SettingsSection.*
@@ -12,6 +11,7 @@ import ai.antigem.ui.settings.navigation.SettingsAvailability
 import ai.antigem.ui.settings.navigationGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,13 +74,9 @@ internal val SettingsSection.homeSummary: String
         else -> subtitle
     }
 
+/** One theme-driven accent with subtle strength steps: no rainbow of hardcoded colors across settings. */
 @Composable
 internal fun homeAccents(): List<Color> {
-    val dark = isAppInDarkTheme()
-    val blue = if (dark) Color(0xFF3287FF) else Color(0xFF1264D5)
-    val green = if (dark) Color(0xFF28BC4B) else Color(0xFF098340)
-    val amber = if (dark) Color(0xFFECA900) else Color(0xFF996200)
-    val orange = if (dark) Color(0xFFFF850D) else Color(0xFFC45300)
-    val violet = if (dark) Color(0xFFA388FF) else Color(0xFF7651C7)
-    return listOf(blue, green, amber, orange, violet)
+    val accent = MaterialTheme.colorScheme.primary
+    return listOf(accent, accent.copy(alpha = .86f), accent.copy(alpha = .72f), accent.copy(alpha = .58f), accent.copy(alpha = .44f))
 }

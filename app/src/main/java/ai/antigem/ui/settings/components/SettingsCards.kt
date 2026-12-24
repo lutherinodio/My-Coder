@@ -33,10 +33,7 @@ internal fun Modifier.settingsFocusRing(): Modifier {
 }
 
 @Composable
-internal fun settingsCardColor(): Color {
-    val c = MaterialTheme.colorScheme
-    return if (ai.antigem.theme.isAppInDarkTheme() && c.surface == Color.Black) Color(0xFF1B1B1B) else c.surfaceContainer
-}
+internal fun settingsCardColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
 @Composable
 internal fun SettingsRule(start: Dp = 16.dp) {

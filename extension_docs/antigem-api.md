@@ -112,3 +112,13 @@ when it dies, and stopped when the extension is unloaded or the app closes. Requ
 permission; `cwd` must stay inside the extension folder. stdout/stderr land in the extension's worker logs.
 Use it for a local stdio/HTTP service your tools call (the worker talks to it over `127.0.0.1` — allow that
 host in `fetch_allow_hosts` to reach it with `antigem.fetch`).
+
+## Agent-facing MCP tools
+
+Every extension's MCP server (`/mcp?extension=ID`) also exposes three platform tools to the
+agents connected to it:
+- `platform_helper_status` — running state, pid, health URL and recent helper log lines
+- `platform_fetch` — pinned HTTP request using the extension's `networkFetch` permission and
+  `fetch_allow_hosts` (256 KB default cap)
+- `platform_data_files` — verify, and on `refresh:true` re-download, the manifest's checksummed
+  `data_files`
