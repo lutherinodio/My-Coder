@@ -1886,8 +1886,8 @@
       "one": "{count} running process",
       "other": "{count} running processes"
     },
-    "chat.commands.foreground": "Foreground",
-    "chat.commands.background": "Background",
+    "chat.commands.foreground": "Running",
+    "chat.commands.background": "Still running",
     "chat.commands.stopping": "Stopping…",
     "chat.commands.stopTurn": "Stop turn",
     "chat.commands.confirmTurn": "This stops the agent’s entire reply, including other foreground work.",
@@ -11355,7 +11355,6 @@
     "chat.trajectoryEngine.commandStatus": "Checked command {id}",
     "chat.trajectoryEngine.terminateCommand": "Stop command {id}",
     "chat.trajectoryEngine.fileOutline": "{file} (outline)",
-    "chat.trajectoryEngine.movedToBackground": "Moved to the background ({task})",
     "chat.trajectoryEngine.subagentReplyHeader": "── The subagent's reply ──",
     "chat.trajectoryEngine.backgroundTaskResult": "── Result when the task ended ──",
     "models.modelSelectorBottom.search": "Search models",

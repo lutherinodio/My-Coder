@@ -177,6 +177,9 @@ object GlobalContext {
         append("Plan before acting: list the steps, then run them in order. Inspect every result before the next step (read the file, run the command, check the output). " +
             "When something fails, fix the cause and retry instead of repeating the same attempt. If the same approach fails twice, stop and change strategy. " +
             "Report what changed, what you verified and what is left. Ask when requirements conflict or an action is destructive or irreversible; otherwise keep going and report at the end.\n\n")
+        append("$h Long-running commands\n")
+        append("Keep builds, installs and test runs in the foreground so the user watches the output live: run them as a normal command and report progress while they run. " +
+            "Move a command to the background only when the user asks — a build that silently goes to the background leaves the user staring at a silent chat.\n\n")
         append("$h Node projects\n")
         append("New projects: use pnpm (faster, less disk) unless the user says otherwise. Existing npm projects (package-lock.json) stay on npm.")
     }.trimEnd()

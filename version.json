@@ -45,18 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 176,
-    "version_name": "3.0.0-beta.5",
+    "version_code": 177,
+    "version_name": "3.0.0-beta.6",
     "changelog": [
-      "Tool calls show the complete command instead of cutting it off after one line, and successful calls are green while failed ones are red",
-      "Rich Markdown viewer with GitHub-style rendering and per-language syntax highlighting in code and files",
-      "File lists are easier to read: larger icons and text with wider spacing",
-      "Terminal: polished extra-keys bar and theme-aware colors on light themes",
-      "Added NVIDIA NIM decision and embedding models plus a custom search provider (SearxNG, Brave or custom JSON), each with ready-made agent tools",
-      "Extension platform gained agent-facing tools, a SSRF-pinned network fetch and several lifecycle fixes (alarms, aborts, concurrent loads)",
-      "API providers retry transient failures, and Linux installs detect stalls and fail with a clear error instead of hanging silently",
-      "Account section shows your GitHub profile, and standing instructions reaching the agent are attributed to the system, not the user",
-      "Releases ship a single arm64 APK; the chroot and x86_64 variants are gone"
+      "Running commands show their full text and read “Running” / “Still running” instead of “Foreground” / “Background”, so a build never looks like it silently disappeared. Agents now keep builds and installs in the foreground so progress streams into the chat"
     ]
   },
   "alpha": {
