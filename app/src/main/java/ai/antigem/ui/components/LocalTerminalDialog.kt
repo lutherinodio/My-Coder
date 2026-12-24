@@ -1043,7 +1043,7 @@ fun LocalTerminalContent(
                     val activeTitle by activeSession.title.collectAsState()
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable { isTabsMenuExpanded = true }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1052,12 +1052,12 @@ fun LocalTerminalContent(
                             text = activeTitle,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            color = ai.antigem.theme.AppColors.editorText
                         )
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
                             contentDescription = L.components.localTerminal.switchTab,
-                            tint = Color.LightGray,
+                            tint = ai.antigem.theme.AppColors.editorText.copy(alpha = 0.65f),
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1093,7 +1093,7 @@ fun LocalTerminalContent(
                                         Text(
                                             text = sessTitle,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) ClaudeTerracotta else Color.White,
+                                            color = if (isSelected) ClaudeTerracotta else ai.antigem.theme.AppColors.editorText,
                                             fontSize = 13.sp,
                                             modifier = Modifier.weight(1f)
                                         )
@@ -1107,7 +1107,7 @@ fun LocalTerminalContent(
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = L.common.closeTab,
-                                                tint = Color.Gray,
+                                                tint = ai.antigem.theme.AppColors.editorText.copy(alpha = 0.55f),
                                                 modifier = Modifier.size(12.dp)
                                             )
                                         }
@@ -1144,14 +1144,14 @@ fun LocalTerminalContent(
                                 Icon(
                                     imageVector = Icons.Default.Add,
                                     contentDescription = L.components.localTerminal.newTab,
-                                    tint = if (!isSyncingTmux) ClaudeTerracotta else Color.Gray,
+                                    tint = if (!isSyncingTmux) ClaudeTerracotta else ai.antigem.theme.AppColors.editorText.copy(alpha = 0.5f),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
                                         text = L.components.localTerminal.newSession,
-                                        color = if (!isSyncingTmux) ClaudeTerracotta else Color.Gray,
+                                        color = if (!isSyncingTmux) ClaudeTerracotta else ai.antigem.theme.AppColors.editorText.copy(alpha = 0.5f),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1186,7 +1186,7 @@ fun LocalTerminalContent(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = L.common.close,
-                        tint = Color.White,
+                        tint = ai.antigem.theme.AppColors.editorText,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -1247,7 +1247,7 @@ fun LocalTerminalContent(
                             text = L.components.localTerminal.closeTab,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            color = ai.antigem.theme.AppColors.editorText
                         )
                     }
                 },
@@ -1270,7 +1270,7 @@ fun LocalTerminalContent(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        Text(L.common.closeTab, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(L.common.closeTab, color = ai.antigem.theme.AppColors.editorText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 dismissButton = {
@@ -1278,7 +1278,7 @@ fun LocalTerminalContent(
                         onClick = { sessionToClose = null },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text(L.common.cancel, color = Color.Gray, fontSize = 13.sp)
+                        Text(L.common.cancel, color = ai.antigem.theme.AppColors.editorText.copy(alpha = 0.65f), fontSize = 13.sp)
                     }
                 }
             )
@@ -1406,7 +1406,7 @@ internal fun ExtraKey(
     }
 
     val textColor = when {
-        isPressed -> Color.White
+        isPressed -> ai.antigem.theme.AppColors.editorText
         isLocked -> Color.White
         isActive -> ClaudeTerracotta
         // Termux: white keys on its black bar; a light terminal: the terminal's own (dark) text color
@@ -1507,7 +1507,7 @@ private fun TerminalTextInputBox(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 15.sp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = ai.antigem.theme.AppColors.editorText, fontSize = 15.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(ClaudeTerracotta),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Send
