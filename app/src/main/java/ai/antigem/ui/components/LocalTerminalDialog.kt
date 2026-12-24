@@ -957,9 +957,9 @@ fun LocalTerminalContent(
                 state = toolbarPager,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 3.dp)
-                    // rows of 34dp (48dp under TalkBack) with 2dp between them
-                    .height(((if (talkBackOn) 48 else 34) * extraKeyRows.size + 2 * (extraKeyRows.size - 1)).coerceAtLeast(34).dp),
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    // rows of 36dp (48dp under TalkBack) with 3dp between them
+                    .height(((if (talkBackOn) 48 else 36) * extraKeyRows.size + 3 * (extraKeyRows.size - 1)).coerceAtLeast(36).dp),
                 verticalAlignment = Alignment.Top
             ) { page ->
                 if (page == 1) {
@@ -971,14 +971,14 @@ fun LocalTerminalContent(
                     )
                 } else Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     // the rows of Settings → Terminal → Extra keys (by default Termux's two: ESC / - HOME ↑ END PGUP,
                     // ↹ CTRL ALT ← ↓ → PGDN)
                     extraKeyRows.forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             row.forEach { spec ->
                                 val keyModifier = Modifier.weight(1f).a11yMinTouchTarget(talkBackOn)
@@ -1423,11 +1423,11 @@ internal fun ExtraKey(
         modifier = keyModifier
             // TalkBack: the key's full name, a double-tap presses it, CTRL / ALT say their state
             .terminalKeySemantics(label, isActive, isLocked, currentOnClick, currentOnLongClick, popupLabel, currentOnPopup)
-            .height(34.dp)
-            .clip(RoundedCornerShape(5.dp)),
+            .height(36.dp)
+            .clip(RoundedCornerShape(8.dp)),
         color = backgroundColor,
         border = border,
-        shape = RoundedCornerShape(5.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -1437,10 +1437,10 @@ internal fun ExtraKey(
             if (popupLabel != null && !showingPopup) {
                 Text(
                     text = popupLabel,
-                    fontSize = 9.sp,
-                    color = textColor.copy(alpha = 0.55f),
+                    fontSize = 10.sp,
+                    color = textColor.copy(alpha = 0.6f),
                     maxLines = 1,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 3.dp)
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 4.dp)
                 )
             }
             Row(
@@ -1464,7 +1464,7 @@ internal fun ExtraKey(
                     Box(
                         modifier = Modifier
                             .size(4.dp)
-                            .background(Color.White, CircleShape)
+                            .background(textColor, CircleShape)
                     )
                 }
             }
