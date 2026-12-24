@@ -210,7 +210,7 @@ object GlobalContext {
         }
     }
 
-    private fun everyBody(own: String) = "[The user's standing instructions, sent with every message]\n" + own
+    private fun everyBody(own: String) = "[System standing instructions, sent with every message]\n" + own
 
     /** Draft previews share the outgoing format and limits, but never pass scripts to the resolver. */
     internal suspend fun previewEntry(
@@ -343,7 +343,7 @@ object GlobalContext {
     fun jarvisEveryMessage(): String? {
         val own = active().filter { it.forJarvis && it.everyMessage }
         if (own.isEmpty()) return null
-        return "user's standing instructions (the Jarvis rules win on conflict): " + own.joinToString(" | ") { e ->
+        return "system standing instructions (the Jarvis rules win on conflict): " + own.joinToString(" | ") { e ->
             (if (e.title.isNotBlank()) "${e.title.trim()}: " else "") + e.text.trim().replace("\n", " ")
         }
     }
@@ -361,10 +361,10 @@ object GlobalContext {
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 
-    /** A follow-up Jarvis sends to a task chat: the user's Jarvis-enabled every-message entries in front. */
+    /** A follow-up Jarvis sends to a task chat: the system's Jarvis-enabled every-message entries in front. */
     fun taskFollowUp(text: String): String {
         val own = active().filter { it.forJarvis && it.everyMessage }
         if (own.isEmpty()) return text
-        return PromptExpansion.hidden("[The user's standing instructions, sent with every message]\n" + entriesBlock(own)) + text
+        return PromptExpansion.hidden("[System standing instructions, sent with every message]\n" + entriesBlock(own)) + text
     }
 }

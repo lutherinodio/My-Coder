@@ -97,6 +97,19 @@ var catalog = []Model{
 		File: "gemma-3n-E4B-it-int4.litertlm", Size: 4919541760, MinRAMGB: 12, MaxContext: 4096, DefaultContext: 4096,
 		Gated: true, Images: true, Audio: true, TopK: 64, TopP: 0.95, Temperature: 1.0,
 	},
+	// Small models for low-RAM phones (verified on Hugging Face, 2026-12-24): fit a 4 GB device.
+	{
+		ID: "qwen2-0.5b", Name: "Qwen2 0.5B Instruct", Description: "Tiny and fast for low-RAM phones. ~1 GB peak.",
+		Repo: "litert-community/Qwen2-0.5B-Instruct", Commit: "6412f2b6afabca3cc299dcac80740dc856ef298d",
+		File: "Qwen2_0.5B_Instruct.litertlm", Size: 647377840, MinRAMGB: 3,
+		MaxContext: 4096, DefaultContext: 2048, TopK: 20, TopP: 0.8, Temperature: 0.7,
+	},
+	{
+		ID: "gemma-3-270m", Name: "Gemma 3 270m IT", Description: "Smallest Gemma; needs a Hugging Face token. ~600 MB peak.",
+		Repo: "litert-community/gemma-3-270m-it", Commit: "9d2093270fb5aa49a986b49b5779d763dde7b630",
+		File: "gemma3-270m-it-q8.litertlm", Size: 304005120, MinRAMGB: 3, MaxContext: 4096, DefaultContext: 2048,
+		Gated: true, TopK: 20, TopP: 0.8, Temperature: 0.7,
+	},
 }
 
 func (md Model) downloadURL() string {
