@@ -28,7 +28,7 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     fun row(section: SettingsSection, icon: ImageVector, tint: Color, title: String = section.title) =
         SettingsRowItem(icon, tint, title, id = section.name) { open(section) }
     val personal = listOf(
-        row(ACCOUNT, Icons.Outlined.AccountCircle, accents[0]),
+        row(ACCOUNT, Icons.Outlined.AccountCircle, MaterialTheme.colorScheme.primary),
         row(APPEARANCE, icons.Appearance, green),
         row(CHAT_NAVIGATION, icons.Chat, blue),
         row(NOTIFICATIONS, icons.Alerts, amber, L.settings.home.notifications),
