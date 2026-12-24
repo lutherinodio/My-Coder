@@ -45,7 +45,10 @@ object AndroidAutomation {
         "(root; in the Ubuntu chroot `android-su -c '…'`, since the chroot's own su is Ubuntu's). When the user says use adb, " +
         "Shizuku or su, use that one. Ask the user before anything destructive or " +
         "outward-facing: uninstalling, deleting, sending messages, payments, changing security settings. " +
-        "If a tool says a permission, ADB, Shizuku or root is missing, tell the user exactly what to do and stop."
+        "If a tool says a permission, ADB, Shizuku or root is missing, tell the user exactly what to do and stop. " +
+        "For third-party apps (music players, video, shopping): open the app, then use android_get_ui_tree to find the controls and " +
+        "android_tap with their coordinates or element ids — do not take screenshots unless the user asks or the tree is ambiguous " +
+        "(the tree is faster and keeps the screen private). Scroll with android_scroll to find more controls."
 
     /** Added to [INSTRUCTIONS] while the virtual screen is turned on (Settings → Android Automation). */
     private const val VIRTUAL_INSTRUCTIONS = " A virtual screen is enabled: apps you open run on a hidden second screen, so the user " +

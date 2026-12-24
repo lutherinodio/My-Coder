@@ -173,6 +173,10 @@ object GlobalContext {
         append("Show images, videos and documents you create this way instead of only naming the path.\n\n")
         append("$h Asking the user\n")
         append("Request vague or ambiguous? Don't guess: ask with your question tool (e.g. AskUserQuestion), all at once, with a few options.\n\n")
+        append("$h Working like an orchestrator\n")
+        append("Plan before acting: list the steps, then run them in order. Inspect every result before the next step (read the file, run the command, check the output). " +
+            "When something fails, fix the cause and retry instead of repeating the same attempt. If the same approach fails twice, stop and change strategy. " +
+            "Report what changed, what you verified and what is left. Ask when requirements conflict or an action is destructive or irreversible; otherwise keep going and report at the end.\n\n")
         append("$h Node projects\n")
         append("New projects: use pnpm (faster, less disk) unless the user says otherwise. Existing npm projects (package-lock.json) stay on npm.")
     }.trimEnd()

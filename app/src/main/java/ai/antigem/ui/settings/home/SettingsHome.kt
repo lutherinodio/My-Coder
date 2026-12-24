@@ -23,37 +23,37 @@ import androidx.compose.ui.graphics.vector.ImageVector
 @Composable
 internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) -> Unit) {
     val card = ai.antigem.ui.settings.components.settingsCardColor()
-    val (blue, green, amber, orange, violet) = homeAccents()
+    val accent = MaterialTheme.colorScheme.primary
     val icons = SettingsHomeIcons
     fun row(section: SettingsSection, icon: ImageVector, tint: Color, title: String = section.title) =
         SettingsRowItem(icon, tint, title, id = section.name) { open(section) }
     val personal = listOf(
         row(ACCOUNT, Icons.Outlined.AccountCircle, MaterialTheme.colorScheme.primary),
-        row(APPEARANCE, icons.Appearance, green),
-        row(CHAT_NAVIGATION, icons.Chat, blue),
-        row(NOTIFICATIONS, icons.Alerts, amber, L.settings.home.notifications),
-        row(LANGUAGE, icons.Language, violet, L.settings.home.language),
-        row(HOME_SCREEN, icons.Home, orange)
+        row(APPEARANCE, icons.Appearance, accent),
+        row(CHAT_NAVIGATION, icons.Chat, accent),
+        row(NOTIFICATIONS, icons.Alerts, accent, L.settings.home.notifications),
+        row(LANGUAGE, icons.Language, accent, L.settings.home.language),
+        row(HOME_SCREEN, icons.Home, accent)
     )
     val ai = listOf(
-        row(AGENTS, icons.Agents, blue),
-        row(JARVIS, icons.Voice, violet),
-        row(TEAMS, icons.Teams, green)
+        row(AGENTS, icons.Agents, accent),
+        row(JARVIS, icons.Voice, accent),
+        row(TEAMS, icons.Teams, accent)
     )
     val workspace = listOf(
-        row(TERMINAL, icons.Terminal, green),
-        row(CONNECTIONS, icons.Connections, blue),
-        row(DEVICE_TOOLS, icons.Device, green),
-        row(EXTENSIONS, icons.Extensions, orange)
+        row(TERMINAL, icons.Terminal, accent),
+        row(CONNECTIONS, icons.Connections, accent),
+        row(DEVICE_TOOLS, icons.Device, accent),
+        row(EXTENSIONS, icons.Extensions, accent)
     )
     val app = buildList {
-        add(row(DATA_RECOVERY, icons.Recovery, green))
-        add(row(ABOUT_HELP, icons.Info, blue))
-        if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, violet))
+        add(row(DATA_RECOVERY, icons.Recovery, accent))
+        add(row(ABOUT_HELP, icons.Info, accent))
+        if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, accent))
     }
     SettingsList {
         item("nav:personal:THEMES", "theme") {
-            ThemeCard(orange) { open(THEMES) }
+            ThemeCard(accent) { open(THEMES) }
             Spacer(Modifier.height(SettingsGap))
         }
         navigationGroup("personal", personal, card)

@@ -89,16 +89,32 @@ export class SearchService {
       url = new URL(c.base_url);
     }
 
-    const response = await fetch(url, {
-      method: c.provider === 'custom' ? 'POST' : 'GET',
-      headers: c.provider === 'custom' ? { ...headers, 'Content-Type': 'application/json', ...(c.api_key ? { Authorization: 'Bearer ' + c.api_key } : {}) } : headers,
-      body: c.provider === 'custom' ? JSON.stringify({ query: q, max_results: limit }) : undefined,
-      signal: AbortSignal.timeout(30000),
-    });
-    const text = await response.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch {}
-    if (!response.ok) throw new Error(`Search provider HTTP ${response.status}: ${(data?.error?.message || data?.message || text.slice(0, 200)).replaceAll(c.api_key, '[redacted]')}`);
+    // Retry transient failures (5xx, 429, 408, network errors) with exponential backoff.
+    const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+    let response = null, data = null, text = '';
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await fetch(url, {
+          method: c.provider === 'custom' ? 'POST' : 'GET',
+          headers: c.provider === 'custom' ? { ...headers, 'Content-Type': 'application/json', ...(c.api_key ? { Authorization: 'Bearer ' + c.api_key } : {}) } : headers,
+          body: c.provider === 'custom' ? JSON.stringify({ query: q, max_results: limit }) : undefined,
+          signal: AbortSignal.timeout(30000),
+        });
+        text = await response.text();
+        try { data = text ? JSON.parse(text) : null; } catch {}
+        if (!response.ok) {
+          const msg = (data?.error?.message || data?.message || text.slice(0, 200));
+          const err = new Error(`Search provider HTTP ${response.status}: ${c.api_key ? msg.replaceAll(c.api_key, '[redacted]') : msg}`);
+          err.status = response.status;
+          throw err;
+        }
+        break;
+      } catch (e) {
+        const retryable = e.status ? RETRYABLE_STATUS.has(e.status) : /fetch failed|timeout|ECONNRESET|ENOTFOUND|socket hang up|network/i.test(e.message);
+        if (!retryable || attempt >= 2) throw e;
+        await new Promise(r => setTimeout(r, 800 * 2 ** attempt));
+      }
+    }
 
     const rows = c.provider === 'brave' ? (data?.web?.results || []) : (Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []));
     const results = rows.map(r => ({

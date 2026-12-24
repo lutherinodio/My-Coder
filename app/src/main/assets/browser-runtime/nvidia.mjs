@@ -56,6 +56,26 @@ export class NvidiaService {
   }
 
   async request(endpoint, body) {
+    return this.requestWithRetry(() => this.requestOnce(endpoint, body));
+  }
+
+  /** Retry transient failures (5xx, 429, 408, network errors) with exponential backoff; hard errors fail at once. */
+  async requestWithRetry(fn, { retries = 2, baseDelay = 800 } = {}) {
+    const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+    let lastError;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try { return await fn(); }
+      catch (e) {
+        lastError = e;
+        const retryable = e.status ? RETRYABLE_STATUS.has(e.status) : /fetch failed|timeout|ECONNRESET|ENOTFOUND|socket hang up|network/i.test(e.message);
+        if (!retryable || attempt === retries) throw e;
+        await new Promise(r => setTimeout(r, baseDelay * 2 ** attempt));
+      }
+    }
+    throw lastError;
+  }
+
+  async requestOnce(endpoint, body) {
     const c = this.config();
     if (!c.api_key) throw new Error('NVIDIA_API_KEY is not set: configure it with platform_nvidia_configure or in the environment');
     const response = await fetch(c.base_url.replace(/\/+$/, '') + endpoint, {
@@ -67,7 +87,11 @@ export class NvidiaService {
     const text = await response.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch {}
-    if (!response.ok) throw new Error(`NVIDIA API HTTP ${response.status}: ${data?.error?.message || data?.message || text.slice(0, 300)}`);
+    if (!response.ok) {
+      const err = new Error(`NVIDIA API HTTP ${response.status}: ${data?.error?.message || data?.message || text.slice(0, 300)}`);
+      err.status = response.status;
+      throw err;
+    }
     return data;
   }
 
