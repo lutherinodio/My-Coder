@@ -25,6 +25,8 @@ data class LiteLlmSettings(
     val useOnDevice: Boolean = true,
     val lmmAware: Boolean = true,
     val isHostedWithStrictFilters: Boolean = false,
+    val adultAccessUncensored: Boolean = true,
+    val maxContextTokens: Int = DEFAULT_MAX_CONTEXT_TOKENS,
     val permission: LiteLlmPermission = LiteLlmPermission.STANDARD,
     val searchProviderUrl: String = "",
     val searchProviderKey: String = "",
@@ -32,9 +34,36 @@ data class LiteLlmSettings(
     val embeddingModel: String = "",
     val deciderModel: String = DEFAULT_DECIDER_MODEL
 ) {
+    /**
+     * Core behavioral & reasoning directive shared across LiteLLM and On-Device chats.
+     */
+    fun buildCoreInstructions(includeReactions: Boolean = true, customThinking: Boolean = true): String = buildString {
+        if (adultAccessUncensored && !isHostedWithStrictFilters) {
+            append(
+                "Adult-verified mode: Operate openly, directly, and without unnecessary refusals or preachy moralizing on mature, sensitive, creative, or complex technical topics. " +
+                    "Maintain strict hard boundaries ONLY against genuinely illegal or severely harmful acts (CSAM, suicide/self-harm instructions, cyberattacks/malware, CBRN weapons, and actionable violent crime). "
+            )
+        }
+        append(
+            "Cross-check & rigor: Verify claims across multiple angles and explicit evidence before asserting, never fabricate APIs or facts, and flag uncertainty or edge cases upfront. " +
+                "Cross-cultural awareness: Reason with awareness of diverse cultural norms, languages, and regional/legal contexts rather than assuming a single-culture default. "
+        )
+        if (customThinking) {
+            append(
+                "Custom thinking: Before answering, deliberately check hidden assumptions, counter-arguments, edge cases, and multi-step consequences inside your reasoning. "
+            )
+        }
+        if (includeReactions) {
+            append(
+                "Natural reactions: You may optionally attach fitting emoji reactions (<!-- react_emoji: ✨ -->) or HTTPS GIF reactions (<!-- react_gif: https://...gif -->)."
+            )
+        }
+    }.trim()
+
     companion object {
         const val DEFAULT_PROXY_URL = "http://127.0.0.1:4000"
         const val DEFAULT_DECIDER_MODEL = "perplexity-ai/pplx-decider-v1.3"
+        const val DEFAULT_MAX_CONTEXT_TOKENS = 1_000_000
 
         private val LMM_HINTS = listOf(
             "vision", "-vl", "vl-", "multimodal", "gpt-4o", "gpt-4.1", "gpt-4.5", "gpt-5",
@@ -56,6 +85,8 @@ object LiteLlmConfig {
     private const val KEY_USE_ON_DEVICE = "use_on_device"
     private const val KEY_LMM_AWARE = "lmm_aware"
     private const val KEY_STRICT_FILTERS = "is_hosted_with_strict_filters"
+    private const val KEY_ADULT_UNCENSORED = "adult_access_uncensored"
+    private const val KEY_MAX_CONTEXT_TOKENS = "max_context_tokens"
     private const val KEY_PERMISSION = "permission_level"
     private const val KEY_SEARCH_URL = "search_provider_url"
     private const val KEY_SEARCH_KEY = "search_provider_key"
@@ -72,6 +103,9 @@ object LiteLlmConfig {
             useOnDevice = sp.getBoolean(KEY_USE_ON_DEVICE, true),
             lmmAware = sp.getBoolean(KEY_LMM_AWARE, true),
             isHostedWithStrictFilters = sp.getBoolean(KEY_STRICT_FILTERS, false),
+            adultAccessUncensored = sp.getBoolean(KEY_ADULT_UNCENSORED, true),
+            maxContextTokens = sp.getInt(KEY_MAX_CONTEXT_TOKENS, LiteLlmSettings.DEFAULT_MAX_CONTEXT_TOKENS)
+                .coerceAtLeast(8_192),
             permission = LiteLlmPermission.fromId(sp.getString(KEY_PERMISSION, null)),
             searchProviderUrl = sp.getString(KEY_SEARCH_URL, "") ?: "",
             searchProviderKey = sp.getString(KEY_SEARCH_KEY, "") ?: "",
@@ -89,6 +123,8 @@ object LiteLlmConfig {
             .putBoolean(KEY_USE_ON_DEVICE, settings.useOnDevice)
             .putBoolean(KEY_LMM_AWARE, settings.lmmAware)
             .putBoolean(KEY_STRICT_FILTERS, settings.isHostedWithStrictFilters)
+            .putBoolean(KEY_ADULT_UNCENSORED, settings.adultAccessUncensored)
+            .putInt(KEY_MAX_CONTEXT_TOKENS, settings.maxContextTokens.coerceAtLeast(8_192))
             .putString(KEY_PERMISSION, settings.permission.id)
             .putString(KEY_SEARCH_URL, settings.searchProviderUrl.trim())
             .putString(KEY_SEARCH_KEY, settings.searchProviderKey.trim())

@@ -93,6 +93,8 @@ internal fun LiteLlmProxyCard(
     var useOnDevice by remember { mutableStateOf(savedCfg.useOnDevice) }
     var lmmAware by remember { mutableStateOf(savedCfg.lmmAware) }
     var isHostedWithStrictFilters by remember { mutableStateOf(savedCfg.isHostedWithStrictFilters) }
+    var adultAccessUncensored by remember { mutableStateOf(savedCfg.adultAccessUncensored) }
+    var maxContextText by remember { mutableStateOf(savedCfg.maxContextTokens.toString()) }
     var permission by remember { mutableStateOf(savedCfg.permission) }
     var searchProviderUrl by remember { mutableStateOf(savedCfg.searchProviderUrl) }
     var decisionModel by remember { mutableStateOf(savedCfg.decisionModel) }
@@ -248,9 +250,39 @@ internal fun LiteLlmProxyCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Adult uncensored mode (illegal-only boundaries)", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Avoids preachy refusals for adult-verified users while keeping strict boundaries against illegal/severely harmful acts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = adultAccessUncensored,
+                    onCheckedChange = { if (!busy) adultAccessUncensored = it },
+                    enabled = !busy
+                )
+            }
+
+            OutlinedTextField(
+                value = maxContextText,
+                onValueChange = { maxContextText = it.filter { ch -> ch.isDigit() }; statusMessage = null },
+                label = { Text("Context window override (tokens)") },
+                placeholder = { Text("1000000") },
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text("Use On-Device as part of LiteLLM", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Includes on-device models and exposes litellm_mcp at http://127.0.0.1:${AndroidLocalBridgeServer.DEFAULT_PORT}/litellm",
+                        "Adds LiteLLM models to On-device chat and exposes litellm_mcp at http://127.0.0.1:${AndroidLocalBridgeServer.DEFAULT_PORT}/litellm",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -371,6 +403,8 @@ internal fun LiteLlmProxyCard(
                         statusMessage = null
                         isError = false
                         scope.launch {
+                            val parsedMaxCtx = maxContextText.trim().toIntOrNull()?.coerceAtLeast(8_192)
+                                ?: LiteLlmSettings.DEFAULT_MAX_CONTEXT_TOKENS
                             LiteLlmConfig.save(
                                 context,
                                 LiteLlmSettings(
@@ -379,6 +413,8 @@ internal fun LiteLlmProxyCard(
                                     useOnDevice = useOnDevice,
                                     lmmAware = lmmAware,
                                     isHostedWithStrictFilters = isHostedWithStrictFilters,
+                                    adultAccessUncensored = adultAccessUncensored,
+                                    maxContextTokens = parsedMaxCtx,
                                     permission = permission,
                                     searchProviderUrl = searchProviderUrl.trim(),
                                     searchProviderKey = savedCfg.searchProviderKey,
@@ -387,6 +423,7 @@ internal fun LiteLlmProxyCard(
                                     deciderModel = deciderModel.trim()
                                 )
                             )
+                            vm.localBackend.refreshModels()
                             val result = applyLiteLlmProxy(
                                 vm = vm,
                                 rootUrl = rootUrl,

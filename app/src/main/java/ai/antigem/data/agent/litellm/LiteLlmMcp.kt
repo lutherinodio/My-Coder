@@ -179,6 +179,8 @@ object LiteLlmMcp {
                 put("use_on_device", cfg.useOnDevice)
                 put("lmm_aware", cfg.lmmAware)
                 put("isHostedWithStrictFilters", cfg.isHostedWithStrictFilters)
+                put("adult_access_uncensored", cfg.adultAccessUncensored)
+                put("max_context_tokens", cfg.maxContextTokens)
                 put("permission_level", cfg.permission.id)
                 put("search_provider_url", cfg.searchProviderUrl)
                 put("decision_model", cfg.decisionModel)
@@ -224,7 +226,14 @@ object LiteLlmMcp {
                 if (prompt.isEmpty()) return errorJson("prompt is required") to true
                 val model = args.optString("model").trim().ifBlank { cfg.decisionModel.ifBlank { cfg.deciderModel } }
                 if (model.isBlank()) return errorJson("model is required") to true
-                val system = args.optString("system").trim().ifBlank { null }
+                val callerSystem = args.optString("system").trim().ifBlank { null }
+                val core = cfg.buildCoreInstructions()
+                val system = when {
+                    callerSystem != null && core.isNotBlank() -> "$callerSystem\n\n$core"
+                    callerSystem != null -> callerSystem
+                    core.isNotBlank() -> core
+                    else -> null
+                }
                 val out = chatCompletion(cfg, model, system, prompt)
                 out to out.startsWith("{\"error\"")
             }
@@ -307,6 +316,84 @@ object LiteLlmMcp {
         }
     }
 
+    fun fetchModelIds(cfg: LiteLlmSettings): Result<List<String>> = runCatching {
+        val base = cfg.proxyUrl.trim().trimEnd('/').removeSuffix("/v1")
+        if (!base.startsWith("http://") && !base.startsWith("https://")) {
+            error("Invalid LiteLLM proxy URL")
+        }
+        val reqBuilder = Request.Builder().url("$base/v1/models").get()
+        if (cfg.apiKey.isNotBlank()) {
+            reqBuilder.header("Authorization", "Bearer ${cfg.apiKey}")
+        }
+        http.newCall(reqBuilder.build()).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}: $body")
+            val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
+            buildList {
+                for (i in 0 until data.length()) {
+                    val id = data.optJSONObject(i)?.optString("id")?.trim().orEmpty()
+                    if (id.isNotEmpty()) add(id)
+                }
+            }.distinct()
+        }
+    }
+
+    fun streamChatCompletion(
+        cfg: LiteLlmSettings,
+        model: String,
+        messages: JSONArray,
+        temperature: Float? = null,
+        topP: Float? = null,
+        maxTokens: Int? = null,
+        onDelta: (content: String?, reasoning: String?) -> Unit
+    ): Result<Pair<Int, Int>> = runCatching {
+        val base = cfg.proxyUrl.trim().trimEnd('/').removeSuffix("/v1")
+        val payload = JSONObject().apply {
+            put("model", model)
+            put("messages", messages)
+            put("stream", true)
+            put("stream_options", JSONObject().put("include_usage", true))
+            if (temperature != null) put("temperature", temperature.toDouble())
+            if (topP != null) put("top_p", topP.toDouble())
+            if (maxTokens != null && maxTokens > 0) put("max_tokens", maxTokens)
+        }
+        val reqBuilder = Request.Builder()
+            .url("$base/v1/chat/completions")
+            .post(payload.toString().toRequestBody(JSON_TYPE))
+        if (cfg.apiKey.isNotBlank()) {
+            reqBuilder.header("Authorization", "Bearer ${cfg.apiKey}")
+        }
+        if (cfg.maxContextTokens > 200_000 && "claude" in model.lowercase()) {
+            reqBuilder.header("anthropic-beta", "context-1m-2025-08-07")
+        }
+        var promptTokens = 0
+        var completionTokens = 0
+        http.newCall(reqBuilder.build()).execute().use { resp ->
+            val body = resp.body ?: error("Empty response body")
+            if (!resp.isSuccessful) error("HTTP ${resp.code}: ${body.string()}")
+            body.source().use { source ->
+                while (!source.exhausted()) {
+                    val line = source.readUtf8Line() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data.isEmpty() || data == "[DONE]") continue
+                    val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                    val usage = obj.optJSONObject("usage")
+                    if (usage != null) {
+                        promptTokens = usage.optInt("prompt_tokens", promptTokens)
+                        completionTokens = usage.optInt("completion_tokens", completionTokens)
+                    }
+                    val delta = obj.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta") ?: continue
+                    val content = delta.optString("content", "").takeIf { it.isNotEmpty() }
+                    val reasoning = (delta.optString("reasoning_content", "").ifEmpty { delta.optString("reasoning", "") })
+                        .takeIf { it.isNotEmpty() }
+                    if (content != null || reasoning != null) onDelta(content, reasoning)
+                }
+            }
+        }
+        promptTokens to completionTokens
+    }
+
     private fun chatCompletion(cfg: LiteLlmSettings, model: String, system: String?, prompt: String): String {
         val base = cfg.proxyUrl.trim().trimEnd('/').removeSuffix("/v1")
         val messages = JSONArray().apply {
@@ -324,6 +411,9 @@ object LiteLlmMcp {
             .post(payload.toString().toRequestBody(JSON_TYPE))
         if (cfg.apiKey.isNotBlank()) {
             reqBuilder.header("Authorization", "Bearer ${cfg.apiKey}")
+        }
+        if (cfg.maxContextTokens > 200_000 && "claude" in model.lowercase()) {
+            reqBuilder.header("anthropic-beta", "context-1m-2025-08-07")
         }
         return http.newCall(reqBuilder.build()).execute().use { resp ->
             val body = resp.body?.string().orEmpty()

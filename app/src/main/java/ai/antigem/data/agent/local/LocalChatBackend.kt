@@ -7,6 +7,9 @@ import ai.antigem.data.agent.queue.PendingMessage
 import ai.antigem.data.agent.queue.QueueTurn
 import ai.antigem.data.agent.AgentChatBackend
 import ai.antigem.data.agent.ChatSessionStore
+import ai.antigem.data.agent.litellm.LiteLlmConfig
+import ai.antigem.data.agent.litellm.LiteLlmMcp
+import ai.antigem.data.agent.litellm.LiteLlmSettings
 import ai.antigem.data.localllm.LocalLlmBridgeClient
 import ai.antigem.data.localllm.LocalLlmEngine
 import ai.antigem.data.localllm.LocalLlmModel
@@ -30,6 +33,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.UUID
 import ai.antigem.i18n.L
 
@@ -153,35 +158,70 @@ class LocalChatBackend(
         agent = AgentKind.LOCAL, archived = archived
     )
 
-    /** Asks the bridge which models are downloaded. */
+    /** Asks the bridge which models are downloaded, and appends LiteLLM Proxy models when On-Device participation is enabled. */
     fun refreshModels() {
         backendScope.launch(Dispatchers.IO) {
+            _isRefreshingModels.value = true
+            val liteCfg = LiteLlmConfig.load(application)
+            val liteModels = if (liteCfg.useOnDevice) {
+                LiteLlmMcp.fetchModelIds(liteCfg).getOrElse { emptyList() }.map { id ->
+                    AiModel(
+                        id = LITELLM_MODEL_PREFIX + id,
+                        displayName = "LiteLLM · $id",
+                        description = "Routed via LiteLLM Proxy (${liteCfg.proxyUrl})",
+                        supportsThinking = true,
+                        supportsImages = liteCfg.lmmAware && LiteLlmSettings.isLikelyLmm(id),
+                        contextLimit = liteCfg.maxContextTokens
+                    )
+                }
+            } else emptyList()
+
             if (!LocalLlm.availableHere(application)) {
-                _state.value = LocalState.UNAVAILABLE
+                _availableModels.value = liteModels
+                if (liteModels.isNotEmpty()) {
+                    if (liteModels.none { it.id == _selectedModelId.value }) {
+                        _selectedModelId.value = prefs.model.value.takeIf { p -> liteModels.any { it.id == p } }
+                            ?: liteModels.first().id
+                    }
+                    _state.value = LocalState.READY
+                } else {
+                    _state.value = LocalState.UNAVAILABLE
+                }
+                _isRefreshingModels.value = false
                 return@launch
             }
-            _isRefreshingModels.value = true
             bridge.status()
                 .onSuccess { s ->
                     _status.value = s
                     val installed = s.models.filter { it.installed }
-                    _availableModels.value = installed.map { m ->
+                    val localModels = installed.map { m ->
                         AiModel(
                             id = m.id, displayName = m.name, description = m.description.orEmpty(),
                             supportsThinking = m.thinking, supportsImages = m.images, contextLimit = m.context
                         )
                     }
-                    if (installed.none { it.id == _selectedModelId.value }) {
-                        (installed.firstOrNull { it.id == prefs.model.value } ?: installed.firstOrNull())?.let { _selectedModelId.value = it.id }
+                    val combined = localModels + liteModels
+                    _availableModels.value = combined
+                    if (combined.none { it.id == _selectedModelId.value }) {
+                        (combined.firstOrNull { it.id == prefs.model.value } ?: combined.firstOrNull())?.let { _selectedModelId.value = it.id }
                     }
                     _state.value = when {
+                        liteModels.isNotEmpty() -> LocalState.READY
                         !s.runtime.installed -> LocalState.NO_RUNTIME
                         installed.isEmpty() -> LocalState.NO_MODEL
                         else -> LocalState.READY
                     }
                 }
                 .onFailure {
-                    if (_status.value == null) _state.value = LocalState.OFFLINE
+                    if (liteModels.isNotEmpty()) {
+                        _availableModels.value = liteModels
+                        if (liteModels.none { it.id == _selectedModelId.value }) {
+                            _selectedModelId.value = liteModels.first().id
+                        }
+                        _state.value = LocalState.READY
+                    } else if (_status.value == null) {
+                        _state.value = LocalState.OFFLINE
+                    }
                     Log.w(TAG, "status failed: ${it.message}")
                 }
             _isRefreshingModels.value = false
@@ -494,6 +534,10 @@ class LocalChatBackend(
     private suspend fun answer(start: LocalChat) {
         var c = start
         val settings = prefs.settings.value
+        if (c.modelId.startsWith(LITELLM_MODEL_PREFIX)) {
+            answerViaLiteLlm(c, c.modelId.removePrefix(LITELLM_MODEL_PREFIX), settings)
+            return
+        }
         if (_status.value == null) refreshStatusNow()
         val s = _status.value
         val model = selectedModel()
@@ -610,6 +654,84 @@ class LocalChatBackend(
         }
     }
 
+    private suspend fun answerViaLiteLlm(c: LocalChat, rawModelId: String, settings: LocalChatSettings) {
+        val liteCfg = LiteLlmConfig.load(application)
+        val (summary, visible) = c.visible()
+        val last = visible.lastOrNull()?.takeIf { it.role == "user" }
+        val input = if (last == null) visible else AntiGemGuide.question(last.content)?.let { question ->
+            val guide = AntiGemGuide.local(application, question, liteCfg.maxContextTokens.coerceIn(600, 2600))
+            visible.dropLast(1) + last.copy(content = "Active My Coder agent: On-device (LiteLLM).\n$guide\n\n$question")
+        } ?: visible
+
+        val apiMessages = JSONArray().apply {
+            val sys = systemPrompt(settings, summary)
+            if (sys.isNotBlank()) put(JSONObject().put("role", "system").put("content", sys))
+            for (m in input) {
+                put(JSONObject().put("role", m.role).put("content", m.content))
+            }
+        }
+
+        val text = StringBuilder()
+        val thought = StringBuilder()
+        val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
+        val started = System.currentTimeMillis()
+        val ticker = backendScope.launch {
+            while (isActive) {
+                delay(80)
+                if (dirty.getAndSet(false)) {
+                    live = synchronized(text) {
+                        live?.copy(content = text.toString(), thoughtText = thought.toString().ifEmpty { null })
+                    }
+                    if (openId == c.id) emit()
+                }
+            }
+        }
+        try {
+            val res = LiteLlmMcp.streamChatCompletion(
+                cfg = liteCfg,
+                model = rawModelId,
+                messages = apiMessages,
+                temperature = settings.temperature,
+                topP = settings.topP,
+                maxTokens = settings.maxOutput.takeIf { it > 0 }
+            ) { contentDelta, reasoningDelta ->
+                synchronized(text) {
+                    if (contentDelta != null) text.append(contentDelta)
+                    if (reasoningDelta != null) thought.append(reasoningDelta)
+                }
+                dirty.set(true)
+            }
+            val (promptTok, completionTok) = res.getOrThrow()
+            val totalTok = (promptTok + completionTok).takeIf { it > 0 }
+                ?: estimate(c.copy(messages = c.messages + LocalMessage(id = "tmp", role = "assistant", content = text.toString())))
+            val msg = LocalMessage(
+                id = live?.id ?: UUID.randomUUID().toString(),
+                role = "assistant",
+                content = text.toString().trim(),
+                thought = thought.toString().trim().ifEmpty { null },
+                totalTokens = totalTok,
+                outputTokens = completionTok,
+                durationMs = System.currentTimeMillis() - started,
+                modelId = c.modelId
+            )
+            val done = c.copy(messages = c.messages + msg, updatedAt = now(), lastTokens = totalTok)
+            live = null
+            save(done)
+            store.onTurnEnded(kind, c.id, false, false)
+            _contextUsed.value = totalTok
+        } catch (e: java.util.concurrent.CancellationException) {
+            live = null
+            if (text.isNotEmpty()) {
+                save(c.copy(messages = c.messages + LocalMessage(id = UUID.randomUUID().toString(), role = "assistant", content = text.toString().trim(), modelId = c.modelId), updatedAt = now()))
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "LiteLLM on-device turn failed", e)
+            fail(c, e.message ?: L.agent.localChatBackend.theModelFailed, partial = text.toString())
+        } finally {
+            ticker.cancel()
+        }
+    }
+
     /**
      * Has the model summarize [c] (its messages after the last summary), and returns the chat with a new summary
      * message at the end, or null when there is nothing to summarize or it failed. The request goes to the chat's own
@@ -693,9 +815,12 @@ class LocalChatBackend(
         LocalLlmEngine.ChatMessage(m.role, m.content, images)
     }
 
-    private fun systemPrompt(settings: LocalChatSettings, summary: String?): String =
-        if (summary == null) settings.systemPrompt
-        else settings.systemPrompt + "\n\nSummary of the earlier part of this conversation:\n" + summary
+    private fun systemPrompt(settings: LocalChatSettings, summary: String?): String {
+        val core = LiteLlmConfig.load(application).buildCoreInstructions()
+        val base = listOf(settings.systemPrompt.trim(), core).filter { it.isNotEmpty() }.joinToString("\n\n")
+        return if (summary == null) base
+        else "$base\n\nSummary of the earlier part of this conversation:\n$summary"
+    }
     // i18n: on
 
     private suspend fun refreshStatusNow() {
@@ -773,5 +898,6 @@ class LocalChatBackend(
         private const val TAG = "LocalChatBackend"
         const val NEW_PREFIX = "local-new-"
         const val CHAT_PREFIX = "local-"
+        const val LITELLM_MODEL_PREFIX = "litellm/"
     }
 }
