@@ -7,6 +7,14 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 3.0.0-beta.15 (beta) · 2026-12-25
+
+1. Added LiteLLM Proxy setup on Manage agents with connection testing, LMM (multimodal) detection, permission levels (Read-only, Standard, Full, Dangerous), On-Device participation, and custom search/decision/embedding/decider model roles
+2. Added built-in litellm_mcp (/litellm) with automated multi-step workflows, safe scientific calculator, local agent calendar, and agent maturity/milestone tracking
+3. Added OpenCode system prompt override (Settings → OpenCode → Chat defaults & Chat Telemetry editor) and custom provider request headers for endpoints like NVIDIA NIM
+4. Updated Linux chroot default and X11 browser install to Debian, fixed internal storage leaks from failed/cancelled environment & chroot downloads, and retired Private Space from the floating switcher
+5. Redesigned Global Context variables UI, wired thinking budget selection & persistence up to 128K tokens, hardened tool_calls deduplication, and added a hidden conversation-end safeguard
+
 ## 3.0.0-beta.14 (beta) · 2026-12-25
 
 1. Settings home is color-coded by meaning instead of one blue for everything: appearance and extensions use the theme's tertiary hue, My Agent its cyan, Teams its amber, terminal green, notifications and recovery amber/red, developer red, connections and device tools their own hues — every color still comes from your theme, so a custom theme recolors the whole list
