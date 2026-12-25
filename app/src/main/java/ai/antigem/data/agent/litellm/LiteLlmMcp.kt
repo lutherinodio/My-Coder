@@ -342,8 +342,8 @@ object LiteLlmMcp {
         cfg: LiteLlmSettings,
         model: String,
         messages: JSONArray,
-        temperature: Float? = null,
-        topP: Float? = null,
+        temperature: Double? = null,
+        topP: Double? = null,
         maxTokens: Int? = null,
         onDelta: (content: String?, reasoning: String?) -> Unit
     ): Result<Pair<Int, Int>> = runCatching {
@@ -353,8 +353,8 @@ object LiteLlmMcp {
             put("messages", messages)
             put("stream", true)
             put("stream_options", JSONObject().put("include_usage", true))
-            if (temperature != null) put("temperature", temperature.toDouble())
-            if (topP != null) put("top_p", topP.toDouble())
+            if (temperature != null) put("temperature", temperature)
+            if (topP != null) put("top_p", topP)
             if (maxTokens != null && maxTokens > 0) put("max_tokens", maxTokens)
         }
         val reqBuilder = Request.Builder()
