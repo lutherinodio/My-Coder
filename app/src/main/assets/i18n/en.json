@@ -1883,6 +1883,8 @@
     "chat.screen.antigravityIsNotInstalled": "Antigravity is not installed",
     "chat.screen.antigravityAgyIsNotInstalledYet": "Antigravity (agy) is not installed yet.",
     "chat.screen.linuxSetupWasSkipped": "Linux setup was skipped",
+    "chat.screen.linuxSetupHome": "Set up Linux to start",
+    "chat.screen.linuxSetupHomeBody": "Agents and commands run inside an on-device Linux environment. It isn't installed on this phone yet — install it now, it only takes a few minutes.",
     "chat.screen.antigravityNeedsBootstrap": "You skipped the Linux bootstrap during onboarding. Turns out Antigravity still needs Linux. Install the bootstrap to start chatting on this phone.",
     "chat.screen.installBootstrap": "Install bootstrap",
     "chat.screen.whatAreWeBuilding": "What are we building?",

@@ -2866,8 +2866,11 @@ fun ChatScreen(
             val isServerInitializing = sysStatus == ai.antigem.data.remote.SystemStatus.STARTING || sysStatus == ai.antigem.data.remote.SystemStatus.ACQUIRING_CSRF || (sysStatus == ai.antigem.data.remote.SystemStatus.OFFLINE && isInitialGracePeriod)
             val isServerStopped = sysStatus == ai.antigem.data.remote.SystemStatus.OFFLINE &&
                 !remoteDisconnected && !isInitialGracePeriod
+            // A new fork user (or an interrupted install) gets the setup card on the home too, not only
+            // people who explicitly skipped: whenever the local environment isn't there yet, offer it.
             val needsSkippedBootstrap = sysStatus == ai.antigem.data.remote.SystemStatus.OFFLINE &&
-                FirstSetup.linux == FirstSetup.Linux.SKIPPED && !AuthPreferences.isRemoteEndpoint() &&
+                FirstSetup.linux != FirstSetup.Linux.INSTALLED && FirstSetup.linux != FirstSetup.Linux.CHROOT &&
+                !AuthPreferences.isRemoteEndpoint() &&
                 remember(context, isLocalToolsInstalled, showLocalToolsInstallDialog) {
                     !LocalEnvironmentManager.isInstalled(context)
                 }
@@ -2894,7 +2897,7 @@ fun ChatScreen(
                     )
                     TextButton(onClick = { viewModel.retryConnections() }) { Text(L.common.retry) }
                 }
-            } else if (isAgyChat && (needsSkippedBootstrap || isServerStopped) && messages.isEmpty()) {
+            } else if ((needsSkippedBootstrap || (isAgyChat && isServerStopped)) && messages.isEmpty()) {
                 BoxWithConstraints(
                     modifier = edges.emptyPageModifier()
                 ) {
@@ -2912,11 +2915,15 @@ fun ChatScreen(
                     ) {
                         if (needsSkippedBootstrap) {
                             val supportsBootstrap = !LocalEnvironmentManager.isUnsupported32BitDevice()
+                            val skipped = FirstSetup.linux == FirstSetup.Linux.SKIPPED
                             ai.antigem.ui.agents.AgentSetupPrompt(
-                                agent = ai.antigem.domain.model.AgentKind.AGY,
-                                title = L.chat.screen.linuxSetupWasSkipped,
-                                message = if (supportsBootstrap) L.chat.screen.antigravityNeedsBootstrap
-                                    else L.onboarding.linuxSetup.unsupportedText,
+                                agent = currentConv?.agent ?: newChatAgent ?: ai.antigem.domain.model.AgentKind.AGY,
+                                title = if (skipped) L.chat.screen.linuxSetupWasSkipped else L.chat.screen.linuxSetupHome,
+                                message = when {
+                                    !supportsBootstrap -> L.onboarding.linuxSetup.unsupportedText
+                                    skipped -> L.chat.screen.antigravityNeedsBootstrap
+                                    else -> L.chat.screen.linuxSetupHomeBody
+                                },
                                 actionLabel = if (supportsBootstrap) L.chat.screen.installBootstrap
                                     else L.settings.dialog.connectToPc,
                                 onAction = {

@@ -38,7 +38,9 @@ internal data class BottomNavigation(
 
     companion object {
         const val minPins = 3
-        val pages = listOf("chat", "ide", "terminal", "browser", "notes", "files", "run", "private", "teams", "network")
+        // "private" (Private Space) retired: a third-party vault is the risky path — users keep secrets in
+        // system-backed storage instead. Data already saved stays on disk; the code stays dormant.
+        val pages = listOf("chat", "ide", "terminal", "browser", "notes", "files", "run", "teams", "network")
         val maxPins get() = pages.size
         val defaultPins = listOf("chat", "ide", "terminal", "files")
 

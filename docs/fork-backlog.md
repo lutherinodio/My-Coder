@@ -100,3 +100,11 @@ daemons + proot translation keep the CPU busy. Fix belongs in that repo:
 - [ ] JADX: ship the release zip (jadx-headless-mcp jar is already downloaded directly)
 - [ ] APKTOOL: already the official jar (good) — only the framework install uses apt paths
 - [ ] Disable container services/cron in the proot image entrypoint so nothing keeps the CPU awake
+
+## 7. Private Space retired (beta.14+)
+
+Removed from the pinnable/overview pages; the code stays dormant and encrypted data on disk is
+untouched (a user on an old build can still read it). Full code removal is a later, dedicated pass
+(it threads through AppViewMode, MainActivity routing, the switcher and PageOverview).
+Rationale: a third-party in-app vault is the risky trust path; users keep secrets in system-backed
+storage (credential manager, password manager) instead.
