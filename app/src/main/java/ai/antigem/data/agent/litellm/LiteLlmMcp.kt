@@ -163,8 +163,16 @@ object LiteLlmMcp {
         ))
     }
 
-    suspend fun call(context: Context, name: String, args: JSONObject): String {
+    suspend fun call(context: Context, name: String, args: JSONObject): JSONObject {
         val cfg = LiteLlmConfig.load(context)
+        val (text, isError) = execute(context, cfg, name, args)
+        return JSONObject().apply {
+            put("content", JSONArray().put(JSONObject().put("type", "text").put("text", text)))
+            if (isError) put("isError", true)
+        }
+    }
+
+    private suspend fun execute(context: Context, cfg: LiteLlmSettings, name: String, args: JSONObject): Pair<String, Boolean> {
         return when (name) {
             "litellm_get_config" -> JSONObject().apply {
                 put("proxy_url", cfg.proxyUrl)
@@ -175,104 +183,108 @@ object LiteLlmMcp {
                 put("decision_model", cfg.decisionModel)
                 put("embedding_model", cfg.embeddingModel)
                 put("decider_model", cfg.deciderModel)
-            }.toString(2)
+            }.toString(2) to false
 
             "litellm_decide" -> {
                 val prompt = args.optString("prompt").trim()
-                if (prompt.isEmpty()) return errorJson("prompt is required")
+                if (prompt.isEmpty()) return errorJson("prompt is required") to true
                 val role = args.optString("role", "decider").lowercase()
                 val model = args.optString("model").trim().ifBlank {
                     if (role == "decision" && cfg.decisionModel.isNotBlank()) cfg.decisionModel
                     else cfg.deciderModel.ifBlank { cfg.decisionModel }
                 }
-                if (model.isBlank()) return errorJson("No decider or decision model configured in Manage agents -> LiteLLM Proxy")
-                chatCompletion(cfg, model, null, prompt)
+                if (model.isBlank()) return errorJson("No decider or decision model configured in Manage agents -> LiteLLM Proxy") to true
+                val out = chatCompletion(cfg, model, null, prompt)
+                out to out.startsWith("{\"error\"")
             }
 
             "litellm_embed" -> {
                 val input = args.optString("input")
-                if (input.isBlank()) return errorJson("input is required")
+                if (input.isBlank()) return errorJson("input is required") to true
                 val model = args.optString("model").trim().ifBlank { cfg.embeddingModel }
-                if (model.isBlank()) return errorJson("No embedding model configured in Manage agents -> LiteLLM Proxy")
-                embeddings(cfg, model, input)
+                if (model.isBlank()) return errorJson("No embedding model configured in Manage agents -> LiteLLM Proxy") to true
+                val out = embeddings(cfg, model, input)
+                out to out.startsWith("{\"error\"")
             }
 
             "litellm_search" -> {
                 val query = args.optString("query").trim()
-                if (query.isEmpty()) return errorJson("query is required")
+                if (query.isEmpty()) return errorJson("query is required") to true
                 val max = args.optInt("max_results", 5).coerceIn(1, 20)
-                search(cfg, query, max)
+                val out = search(cfg, query, max)
+                out to out.startsWith("{\"error\"")
             }
 
             "litellm_chat" -> {
                 if (cfg.permission == LiteLlmPermission.READ_ONLY) {
-                    return errorJson("Permission denied: LiteLLM permission level is set to Read-only")
+                    return errorJson("Permission denied: LiteLLM permission level is set to Read-only") to true
                 }
                 val prompt = args.optString("prompt").trim()
-                if (prompt.isEmpty()) return errorJson("prompt is required")
+                if (prompt.isEmpty()) return errorJson("prompt is required") to true
                 val model = args.optString("model").trim().ifBlank { cfg.decisionModel.ifBlank { cfg.deciderModel } }
-                if (model.isBlank()) return errorJson("model is required")
+                if (model.isBlank()) return errorJson("model is required") to true
                 val system = args.optString("system").trim().ifBlank { null }
-                chatCompletion(cfg, model, system, prompt)
+                val out = chatCompletion(cfg, model, system, prompt)
+                out to out.startsWith("{\"error\"")
             }
 
             "litellm_calculate" -> {
                 val expr = args.optString("expression").trim()
-                if (expr.isEmpty()) return errorJson("expression is required")
+                if (expr.isEmpty()) return errorJson("expression is required") to true
                 runCatching { AgentCalculator.evaluate(expr) }.fold(
                     onSuccess = { v ->
                         JSONObject().apply {
                             put("expression", expr)
                             put("result", v)
-                        }.toString()
+                        }.toString() to false
                     },
-                    onFailure = { err -> errorJson(err.message ?: "Calculation failed") }
+                    onFailure = { err -> errorJson(err.message ?: "Calculation failed") to true }
                 )
             }
 
             "litellm_calendar_list" -> {
                 val date = args.optString("date").trim().ifBlank { null }
-                JSONObject().put("events", AgentCalendarStore.list(context, date)).toString(2)
+                JSONObject().put("events", AgentCalendarStore.list(context, date)).toString(2) to false
             }
 
             "litellm_calendar_add" -> {
                 if (cfg.permission == LiteLlmPermission.READ_ONLY) {
-                    return errorJson("Permission denied: calendar_add requires Standard, Full, or Dangerous permission")
+                    return errorJson("Permission denied: calendar_add requires Standard, Full, or Dangerous permission") to true
                 }
                 val title = args.optString("title").trim()
                 val date = args.optString("date").trim()
-                if (title.isEmpty() || date.isEmpty()) return errorJson("title and date are required")
-                AgentCalendarStore.add(context, title, date, args.optString("time"), args.optString("notes")).toString(2)
+                if (title.isEmpty() || date.isEmpty()) return errorJson("title and date are required") to true
+                AgentCalendarStore.add(context, title, date, args.optString("time"), args.optString("notes")).toString(2) to false
             }
 
             "litellm_calendar_delete" -> {
                 if (cfg.permission == LiteLlmPermission.READ_ONLY) {
-                    return errorJson("Permission denied: calendar_delete requires Standard, Full, or Dangerous permission")
+                    return errorJson("Permission denied: calendar_delete requires Standard, Full, or Dangerous permission") to true
                 }
                 val id = args.optString("id").trim()
-                if (id.isEmpty()) return errorJson("id is required")
-                JSONObject().put("deleted", AgentCalendarStore.delete(context, id)).toString()
+                if (id.isEmpty()) return errorJson("id is required") to true
+                JSONObject().put("deleted", AgentCalendarStore.delete(context, id)).toString() to false
             }
 
-            "litellm_maturity_get" -> AgentMaturityStore.get(context).toString(2)
+            "litellm_maturity_get" -> AgentMaturityStore.get(context).toString(2) to false
 
             "litellm_maturity_record" -> {
                 if (cfg.permission == LiteLlmPermission.READ_ONLY) {
-                    return errorJson("Permission denied: maturity_record requires Standard, Full, or Dangerous permission")
+                    return errorJson("Permission denied: maturity_record requires Standard, Full, or Dangerous permission") to true
                 }
                 val title = args.optString("title").trim()
                 val lesson = args.optString("lesson").trim()
-                if (title.isEmpty() || lesson.isEmpty()) return errorJson("title and lesson are required")
+                if (title.isEmpty() || lesson.isEmpty()) return errorJson("title and lesson are required") to true
                 val category = args.optString("category", "general")
                 val delta = args.optInt("delta", 5)
-                AgentMaturityStore.record(context, title, category, lesson, delta).toString(2)
+                AgentMaturityStore.record(context, title, category, lesson, delta).toString(2) to false
             }
 
             "litellm_workflow_run" -> {
                 if (cfg.permission != LiteLlmPermission.FULL && cfg.permission != LiteLlmPermission.DANGEROUS) {
-                    return errorJson("Permission denied: automated workflows require Full or Dangerous permission")
+                    return errorJson("Permission denied: automated workflows require Full or Dangerous permission") to true
                 }
-                val steps = args.optJSONArray("steps") ?: return errorJson("steps array is required")
+                val steps = args.optJSONArray("steps") ?: return errorJson("steps array is required") to true
                 val maxSteps = if (cfg.permission == LiteLlmPermission.DANGEROUS) 20 else 8
                 val results = JSONArray()
                 var prev = ""
@@ -283,14 +295,14 @@ object LiteLlmMcp {
                     if (stepTool.isEmpty() || stepTool == "litellm_workflow_run") continue
                     val rawArgs = stepObj.optJSONObject("args") ?: JSONObject()
                     val resolvedArgs = JSONObject(rawArgs.toString().replace("{{prev}}", JSONObject.quote(prev).removeSurrounding("\"")))
-                    val out = call(context, stepTool, resolvedArgs)
+                    val (out, _) = execute(context, cfg, stepTool, resolvedArgs)
                     prev = out
                     results.put(JSONObject().put("step", i).put("tool", stepTool).put("output", out))
                 }
-                JSONObject().put("steps_executed", results.length()).put("results", results).toString(2)
+                JSONObject().put("steps_executed", results.length()).put("results", results).toString(2) to false
             }
 
-            else -> errorJson("Unknown tool: $name")
+            else -> errorJson("Unknown tool: $name") to true
         }
     }
 

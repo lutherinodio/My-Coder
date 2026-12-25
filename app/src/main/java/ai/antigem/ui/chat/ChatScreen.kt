@@ -2570,7 +2570,7 @@ fun ChatScreen(
                     Button(
                         onClick = { viewModel.startNewChat(currentConv?.agent ?: newChatAgent) },
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text(L.common.newChat) }
+                    ) { Text(L.chat.screen.newChat) }
                 }
             }
             EmbeddedTabs(AppViewMode.CHAT, Modifier.padding(
