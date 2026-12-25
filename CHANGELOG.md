@@ -7,7 +7,7 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
-## 3.0.0-beta.14 (beta)
+## 3.0.0-beta.14 (beta) · 2026-12-25
 
 1. Settings home is color-coded by meaning instead of one blue for everything: appearance and extensions use the theme's tertiary hue, My Agent its cyan, Teams its amber, terminal green, notifications and recovery amber/red, developer red, connections and device tools their own hues — every color still comes from your theme, so a custom theme recolors the whole list
 
