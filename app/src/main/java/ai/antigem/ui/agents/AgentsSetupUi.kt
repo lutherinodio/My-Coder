@@ -138,6 +138,8 @@ fun AgentSelector(
     modifier: Modifier = Modifier,
     allowEmpty: Boolean = false,
     settings: Boolean = false,
+    /** Live per-agent status (provider, version, running state); shown under each row on the Manage agents page. */
+    statuses: List<AgentStatusEntry> = emptyList(),
     panel: (@Composable () -> Modifier)? = null
 ) {
     var explain by remember { mutableStateOf<Pair<String, Unavailable>?>(null) }
@@ -181,6 +183,15 @@ fun AgentSelector(
                         Column(Modifier.weight(1f)) {
                             Text(option.title, style = MaterialTheme.typography.titleMedium)
                             blocked?.let { Text(it.label, style = MaterialTheme.typography.bodySmall) }
+                            if (blocked == null) {
+                                statuses.firstOrNull { it.agent == option.agent }?.let { st ->
+                                    val line = listOf(st.label, st.detail).filter { it.isNotBlank() }.joinToString(" · ")
+                                    if (line.isNotBlank()) Text(
+                                        line, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                                    )
+                                }
+                            }
                         }
                         Checkbox(isOn, onCheckedChange = null, enabled = blocked == null && (!isOn || selected.size > 1))
                     }
@@ -245,13 +256,15 @@ fun AgentsSettingsPage(
     isApplying: Boolean,
     onApply: (Set<AgentKind>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Live status per agent: makes the active provider (e.g. a custom OpenAI-compatible one) visible here. */
+    statuses: List<AgentStatusEntry> = emptyList(),
 ) {
     var selected by androidx.compose.runtime.saveable.rememberSaveable(enabled) { mutableStateOf(HashSet(enabled)) }
     var confirm by remember { mutableStateOf(false) }
     AgentEditGuard(selected != enabled && !isApplying) { selected = HashSet(enabled) }
     Column(modifier.fillMaxSize().settingsScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(SettingsGap)) {
-        AgentSelector(selected, { if (!isApplying) selected = HashSet(it) }, settings = true)
+        AgentSelector(selected, { if (!isApplying) selected = HashSet(it) }, settings = true, statuses = statuses)
         AgentCard {
             Text(L.agents.setupUi.agentsYouTurnOffDoNot, style = MaterialTheme.typography.bodySmall)
             if (selected.size > 1) Text(L.agents.setupUi.withSeveralAgentsOnPickThe, style = MaterialTheme.typography.bodySmall)

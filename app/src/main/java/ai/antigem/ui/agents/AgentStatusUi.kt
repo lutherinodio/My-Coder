@@ -210,7 +210,9 @@ fun openCodeStatusEntry(
     serverRestarting: Boolean,
     onSetup: () -> Unit,
     onRestartServer: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    /** Names of the user's custom OpenAI-compatible providers (shown so the provider is visible on the agent rows). */
+    customProviders: List<String> = emptyList()
 ): AgentStatusEntry {
     val color = when (state) {
         OpenCodeState.READY -> SystemStatus.READY.dotColor
@@ -228,7 +230,13 @@ fun openCodeStatusEntry(
     )
     return when (state) {
         OpenCodeState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
-        OpenCodeState.READY -> entry(listOfNotNull(status?.version?.let { "OpenCode $it" }, if (status?.running == true) L.common.running else L.agents.agentStatusUi.startsWithTheFirstMessage).joinToString(" · "))
+        OpenCodeState.READY -> entry(
+            listOfNotNull(
+                status?.version?.let { "OpenCode $it" },
+                if (status?.running == true) L.common.running else L.agents.agentStatusUi.startsWithTheFirstMessage,
+                customProviders.takeIf { it.isNotEmpty() }?.let { L.agents.agentStatusUi.customProviders(it.joinToString(", ")) }
+            ).joinToString(" · ")
+        )
         OpenCodeState.NOT_INSTALLED -> entry(L.agents.agentStatusUi.opencodeIsNotInstalledYetThe, AgentStatusAction(L.common.install, onSetup))
         OpenCodeState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithOpencode, AgentStatusAction(L.common.restart, onRestartServer))
         OpenCodeState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoOpencodeSupport, AgentStatusAction(L.common.restart, onRestartServer))

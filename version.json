@@ -45,10 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 183,
-    "version_name": "3.0.0-beta.12",
+    "version_code": 184,
+    "version_name": "3.0.0-beta.13",
     "changelog": [
-      "Appearance polish from the UI audit: the My Agent orb and panel glass now follow your theme — pure-black themes get black glass, Monet and Eta hues come through (light themes keep the dark HUD, which floats over other apps); the attention banner uses the theme's warning/success colors instead of fixed hex values; the Teams “can't work” badge reuses the shared Teams accent"
+      "Manage agents now shows each agent's live status under its row — including your custom OpenAI-compatible providers by name (OpenCode: “Custom: …”), so the provider you configured is finally visible there"
     ]
   },
   "alpha": {

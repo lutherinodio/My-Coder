@@ -28,7 +28,7 @@ internal fun AgentDestination(
     val owner = remember(visit.id, nav) { AgentEditor(visit.id, nav) }
     CompositionLocalProvider(LocalAgentEditor provides owner) {
         when (section) {
-            AGENT_SELECTION -> AgentsSettingsPage(vm.enabledAgents.homeValue(), vm.isApplyingAgents.homeValue(), vm::applyAgents)
+            AGENT_SELECTION -> AgentsSettingsPage(vm.enabledAgents.homeValue(), vm.isApplyingAgents.homeValue(), vm::applyAgents, statuses = statuses)
             GLOBAL_CONTEXT -> GlobalContextScreen()
             AGENT_MEMORY -> AgentMemoryScreen(nav::open)
             MEMORY_LIST -> ManageMemories()

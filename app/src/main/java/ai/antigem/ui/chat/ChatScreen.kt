@@ -837,6 +837,7 @@ fun ChatScreen(
         )
     } else null
     val openCodeEntry = if (ai.antigem.domain.model.AgentKind.OPENCODE in enabledAgents) {
+        val opencodeCustomProviders by viewModel.openCodeBackend.customProviderNames.collectAsState()
         ai.antigem.ui.agents.openCodeStatusEntry(
             state = openCodeState,
             status = openCodeStatus,
@@ -847,7 +848,8 @@ fun ChatScreen(
                 navigation.settings(SettingsLaunch(SettingsRoute.OpenCode(ai.antigem.ui.opencode.OpenCodeSettingsPage.SERVER)))
             },
             onRestartServer = restartLocalServer,
-            onRetry = { viewModel.openCodeBackend.retryConnections() }
+            onRetry = { viewModel.openCodeBackend.retryConnections() },
+            customProviders = opencodeCustomProviders
         )
     } else null
     val codexEntry = if (ai.antigem.domain.model.AgentKind.CODEX in enabledAgents) {

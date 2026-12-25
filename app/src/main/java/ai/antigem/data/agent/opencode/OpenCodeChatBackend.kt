@@ -171,6 +171,9 @@ class OpenCodeChatBackend(
     private val _connectedProviders = MutableStateFlow<List<String>>(emptyList())
     /** Names of the built-in providers that have a saved key (OpenCode's own free models need none). */
     val connectedProviders: StateFlow<List<String>> = _connectedProviders.asStateFlow()
+    private val _customProviderNames = MutableStateFlow<List<String>>(emptyList())
+    /** Names of the user's custom OpenAI-compatible providers, from the last model refresh (shown on the agent rows). */
+    val customProviderNames: StateFlow<List<String>> = _customProviderNames.asStateFlow()
 
     private val _toasts = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toasts: SharedFlow<String> = _toasts
@@ -566,6 +569,7 @@ class OpenCodeChatBackend(
                     }
                     client.customProviders().getOrNull()?.let { list ->
                         customProviderTimeouts = list.filter { it.timeout_sec > 0 }.associate { it.id to it.timeout_sec }
+                        _customProviderNames.value = list.map { it.name.ifBlank { it.id } }.filter { it.isNotBlank() }
                     }
                     val providerNames = client.get("/provider").getOrNull().obj().a("data").orEmpty()
                         .mapNotNull { p -> p.obj()?.let { OpenCodeProviderInfo(it.str("id") ?: return@mapNotNull null, it.str("name") ?: it.str("id")!!) } }

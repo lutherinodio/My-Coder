@@ -1516,6 +1516,7 @@
     "agents.agentStatusUi.finishSigningInInYourBrowser": "Finish signing in in your browser.",
     "agents.agentStatusUi.startingWaitingForTheServer": "Starting… waiting for the server.",
     "agents.agentStatusUi.startsWithTheFirstMessage": "starts with the first message",
+    "agents.agentStatusUi.customProviders": "Custom: {names}",
     "agents.agentStatusUi.opencodeIsNotInstalledYetThe": "OpenCode is not installed yet. The app can install it for you.",
     "agents.agentStatusUi.theServerWasStartedWithOpencode": "The server was started with OpenCode off.",
     "agents.agentStatusUi.thisServerHasNoOpencodeSupport": "This server has no OpenCode support yet. Update it.",
