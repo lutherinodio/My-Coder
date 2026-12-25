@@ -45,10 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 184,
-    "version_name": "3.0.0-beta.13",
+    "version_code": 185,
+    "version_name": "3.0.0-beta.14",
     "changelog": [
-      "Manage agents now shows each agent's live status under its row — including your custom OpenAI-compatible providers by name (OpenCode: “Custom: …”), so the provider you configured is finally visible there"
+      "Settings home is color-coded by meaning instead of one blue for everything: appearance and extensions use the theme's tertiary hue, My Agent its cyan, Teams its amber, terminal green, notifications and recovery amber/red, developer red, connections and device tools their own hues — every color still comes from your theme, so a custom theme recolors the whole list"
     ]
   },
   "alpha": {

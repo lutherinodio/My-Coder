@@ -23,33 +23,49 @@ import androidx.compose.ui.graphics.vector.ImageVector
 @Composable
 internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) -> Unit) {
     val card = ai.antigem.ui.settings.components.settingsCardColor()
-    val accent = MaterialTheme.colorScheme.primary
+    val scheme = MaterialTheme.colorScheme
+    val accent = scheme.primary
+    // semantic, theme-driven color coding: every hue comes from the user's theme or the app's named
+    // colors, so a custom theme recolors the whole list (no hardcoded rainbow)
+    val identity = scheme.primary
+    val look = scheme.tertiary
+    val alerts = ai.antigem.theme.AppColors.warning
+    val language = ai.antigem.theme.AppColors.info
+    val agentHue = scheme.secondary
+    val myAgent = ai.antigem.ui.jarvis.Cyan
+    val teams = ai.antigem.ui.teams.TeamsAccent
+    val terminal = ai.antigem.theme.AppColors.success
+    val connect = scheme.secondary
+    val device = ai.antigem.theme.AppColors.info
+    val extensions = scheme.tertiary
+    val recovery = ai.antigem.theme.AppColors.danger
+    val devHue = ai.antigem.theme.AppColors.danger
     val icons = SettingsHomeIcons
     fun row(section: SettingsSection, icon: ImageVector, tint: Color, title: String = section.title) =
         SettingsRowItem(icon, tint, title, id = section.name) { open(section) }
     val personal = listOf(
-        row(ACCOUNT, Icons.Outlined.AccountCircle, MaterialTheme.colorScheme.primary),
-        row(APPEARANCE, icons.Appearance, accent),
+        row(ACCOUNT, Icons.Outlined.AccountCircle, identity),
+        row(APPEARANCE, icons.Appearance, look),
         row(CHAT_NAVIGATION, icons.Chat, accent),
-        row(NOTIFICATIONS, icons.Alerts, accent, L.settings.home.notifications),
-        row(LANGUAGE, icons.Language, accent, L.settings.home.language),
-        row(HOME_SCREEN, icons.Home, accent)
+        row(NOTIFICATIONS, icons.Alerts, alerts, L.settings.home.notifications),
+        row(LANGUAGE, icons.Language, language, L.settings.home.language),
+        row(HOME_SCREEN, icons.Home, look)
     )
     val ai = listOf(
-        row(AGENTS, icons.Agents, accent),
-        row(JARVIS, icons.Voice, accent),
-        row(TEAMS, icons.Teams, accent)
+        row(AGENTS, icons.Agents, agentHue),
+        row(JARVIS, icons.Voice, myAgent),
+        row(TEAMS, icons.Teams, teams)
     )
     val workspace = listOf(
-        row(TERMINAL, icons.Terminal, accent),
-        row(CONNECTIONS, icons.Connections, accent),
-        row(DEVICE_TOOLS, icons.Device, accent),
-        row(EXTENSIONS, icons.Extensions, accent)
+        row(TERMINAL, icons.Terminal, terminal),
+        row(CONNECTIONS, icons.Connections, connect),
+        row(DEVICE_TOOLS, icons.Device, device),
+        row(EXTENSIONS, icons.Extensions, extensions)
     )
     val app = buildList {
-        add(row(DATA_RECOVERY, icons.Recovery, accent))
-        add(row(ABOUT_HELP, icons.Info, accent))
-        if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, accent))
+        add(row(DATA_RECOVERY, icons.Recovery, recovery))
+        add(row(ABOUT_HELP, icons.Info, language))
+        if (access.allows(DEVELOPER)) add(row(DEVELOPER, icons.Developer, devHue))
     }
     SettingsList {
         item("nav:personal:THEMES", "theme") {
