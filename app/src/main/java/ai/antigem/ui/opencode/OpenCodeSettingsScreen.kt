@@ -384,7 +384,7 @@ fun OpenCodeSettingsScreen(
                                 sysSaving = false
                             }
                         }
-                    ) { Text(L.common.reset) }
+                    ) { Text(L.local.chatUi.resetToDefault) }
                 }
                 Button(
                     enabled = !sysSaving && draftSysPrompt.trim() != savedSysPrompt,

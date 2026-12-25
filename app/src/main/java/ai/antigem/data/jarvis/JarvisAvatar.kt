@@ -241,7 +241,7 @@ object JarvisAvatar {
                 src.recycle()
             }
         } catch (t: Throwable) {
-            android.util.Log.w("JarvisAvatar", "Failed scanning avatar folder $treeUri", t)
+            android.util.Log.w("JarvisAvatar", "Failed scanning avatar folder $tree", t)
         }
         saved
     }

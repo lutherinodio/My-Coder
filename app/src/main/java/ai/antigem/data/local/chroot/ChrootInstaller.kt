@@ -552,6 +552,7 @@ object ChrootInstaller {
     }
 
     fun sourceLabel(source: ChrootSource): String = when (source) {
+        ChrootSource.Debian -> "Debian (proot-distro rootfs)"
         is ChrootSource.Official -> "official ${source.release.label}"
         is ChrootSource.Prebuilt -> "My Coder prebuilt ($PREBUILT_TAG)"
         is ChrootSource.Url -> "url ${source.url.take(200)}"

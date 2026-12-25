@@ -33,6 +33,7 @@ import ai.antigem.ui.components.label
 import ai.antigem.ui.settings.SettingsSection
 import ai.antigem.ui.settings.search.SearchableSetting
 import ai.antigem.ui.settings.search.searchableSetting
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -288,7 +289,7 @@ internal fun LiteLlmProxyCard(
                     enabled = !busy,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(L.common.test, fontSize = 13.sp)
+                    Text("Test", fontSize = 13.sp)
                 }
 
                 if (configuredAgents.any { it in selectedTargets }) {
@@ -328,8 +329,9 @@ private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
     var baseUrl: String? = null
     var models: List<String> = emptyList()
 
-    vm.claudeBackend.client.providers().getOrNull()?.providers
-        ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) }
+    vm.claudeBackend.refreshProviders()
+    vm.claudeBackend.providers.value
+        .firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) }
         ?.let { p ->
             found += AgentKind.CLAUDE
             baseUrl = normalizeLiteLlmRoot(p.base_url) ?: baseUrl
@@ -405,8 +407,9 @@ private suspend fun applyLiteLlmProxy(
     val failed = mutableListOf<String>()
 
     if (AgentKind.CLAUDE in targets) {
-        val existing = vm.claudeBackend.client.providers().getOrNull()?.providers
-            ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == rootUrl }
+        vm.claudeBackend.refreshProviders()
+        val existing = vm.claudeBackend.providers.value
+            .firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == rootUrl }
         val models = if (modelIds.isNotEmpty()) {
             modelIds.map { ClaudeProviderModel(id = it) }
         } else {
@@ -420,12 +423,14 @@ private suspend fun applyLiteLlmProxy(
             timeout_sec = timeoutSec,
             models = models
         )
-        vm.claudeBackend.client.saveProvider(provider)
-            .onSuccess {
-                vm.claudeBackend.refreshModels()
-                updated += AgentKind.CLAUDE.label()
-            }
-            .onFailure { failed += "${AgentKind.CLAUDE.label()}: ${it.message ?: "failed"}" }
+        val saveErr = CompletableDeferred<String?>()
+        vm.claudeBackend.saveProvider(provider) { err -> saveErr.complete(err) }
+        val err = saveErr.await()
+        if (err == null) {
+            updated += AgentKind.CLAUDE.label()
+        } else {
+            failed += "${AgentKind.CLAUDE.label()}: $err"
+        }
     }
 
     if (AgentKind.CODEX in targets) {
@@ -534,12 +539,12 @@ private suspend fun removeLiteLlmProxy(vm: ChatViewModel, targets: Set<AgentKind
     val failed = mutableListOf<String>()
 
     if (AgentKind.CLAUDE in targets) {
-        val existing = vm.claudeBackend.client.providers().getOrNull()?.providers
-            ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) }
+        vm.claudeBackend.refreshProviders()
+        val existing = vm.claudeBackend.providers.value
+            .firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) }
         if (existing != null) {
-            vm.claudeBackend.client.deleteProvider(existing.id)
-                .onSuccess { vm.claudeBackend.refreshModels(); removed += AgentKind.CLAUDE.label() }
-                .onFailure { failed += "${AgentKind.CLAUDE.label()}: ${it.message}" }
+            vm.claudeBackend.deleteProvider(existing.id)
+            removed += AgentKind.CLAUDE.label()
         }
     }
     if (AgentKind.CODEX in targets) {

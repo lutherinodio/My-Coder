@@ -594,6 +594,7 @@ fun ChrootSetupScreen(
                         text = {
                             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(when (src) {
+                                    ChrootSource.Debian -> L.settings.chrootSetup.officialDebian
                                     is ChrootSource.Url -> src.url.substringBefore('?').substringBefore('#').substringAfterLast('/')
                                     is ChrootSource.LocalFile -> src.displayName
                                     is ChrootSource.Official -> src.release.label
