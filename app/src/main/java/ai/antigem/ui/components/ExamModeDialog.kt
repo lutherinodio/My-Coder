@@ -238,19 +238,20 @@ fun ExamModeDialog(
                         )
 
                         if (availableModels.isNotEmpty()) {
-                            ExposedDropdownMenuBox(
-                                expanded = modelDropdownOpen,
-                                onExpandedChange = { modelDropdownOpen = !modelDropdownOpen }
-                            ) {
-                                OutlinedTextField(
-                                    value = availableModels.firstOrNull { it.id == selectedModelId }?.displayName ?: selectedModelId,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text("Grader AI model") },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelDropdownOpen) },
-                                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                                )
-                                ExposedDropdownMenu(
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = { modelDropdownOpen = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(
+                                        text = availableModels.firstOrNull { it.id == selectedModelId }?.displayName ?: selectedModelId,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1
+                                    )
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelDropdownOpen)
+                                }
+                                DropdownMenu(
                                     expanded = modelDropdownOpen,
                                     onDismissRequest = { modelDropdownOpen = false }
                                 ) {
