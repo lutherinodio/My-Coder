@@ -185,7 +185,7 @@ fun AgentSelector(
                             blocked?.let { Text(it.label, style = MaterialTheme.typography.bodySmall) }
                             if (blocked == null) {
                                 statuses.firstOrNull { it.agent == option.agent }?.let { st ->
-                                    val line = listOf(st.label, st.detail).filter { it.isNotBlank() }.joinToString(" · ")
+                                    val line = listOfNotNull(st.label, st.detail).filter { it.isNotBlank() }.joinToString(" · ")
                                     if (line.isNotBlank()) Text(
                                         line, style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
