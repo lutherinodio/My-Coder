@@ -33,6 +33,7 @@ fun ChatTelemetryDialog(
     conversation: Conversation?,
     messages: List<ChatMessage>,
     onOpenSystemPrompt: (() -> Unit)? = null,
+    onOpenExamMode: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale.US)
@@ -217,6 +218,19 @@ fun ChatTelemetryDialog(
                                     Text(L.common.edit, fontSize = 12.5.sp, color = ClaudeTerracotta, fontWeight = FontWeight.SemiBold)
                                 }
                             }
+                        }
+                    }
+
+                    if (onOpenExamMode != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onDismiss()
+                                onOpenExamMode()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Start Adult Lifehood Exam Mode", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

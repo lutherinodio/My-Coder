@@ -178,6 +178,7 @@ object LiteLlmMcp {
                 put("proxy_url", cfg.proxyUrl)
                 put("use_on_device", cfg.useOnDevice)
                 put("lmm_aware", cfg.lmmAware)
+                put("isHostedWithStrictFilters", cfg.isHostedWithStrictFilters)
                 put("permission_level", cfg.permission.id)
                 put("search_provider_url", cfg.searchProviderUrl)
                 put("decision_model", cfg.decisionModel)

@@ -13,16 +13,30 @@ internal object PromptText {
 
     /** Hidden marker emitted by an assistant to lock/end an unproductive or hostile conversation. */
     const val END_CONVERSATION_MARKER = "<!-- end_conversation -->"
+    private val REACT_EMOJI = Regex("""<!--\s*react_emoji:\s*([^\r\n>]+?)\s*-->""")
+    private val REACT_GIF = Regex("""<!--\s*react_gif:\s*(https://[^\s>]+)\s*-->""")
+
+    /** Extracts (emojis, gifUrls) from hidden reaction markers in an assistant message. */
+    fun extractReactions(raw: String): Pair<List<String>, List<String>> {
+        if ("react_" !in raw) return emptyList<String>() to emptyList()
+        val emojis = REACT_EMOJI.findAll(raw).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.distinct().toList()
+        val gifs = REACT_GIF.findAll(raw).map { it.groupValues[1].trim() }.filter { it.startsWith("https://") }.distinct().toList()
+        return emojis to gifs
+    }
 
     /** A closer inside a variable value would end the block early; the word joiner keeps the text but breaks the tag. */
     internal fun breakClosers(value: String): String =
         value.replace("</$TAG>", "</$TAG\u2060>").replace("</$OLD_TAG>", "</$OLD_TAG\u2060>")
 
     fun collapse(text: String): String {
-        val collapsed = if (!text.contains("<$TAG ") && !text.contains("<$OLD_TAG ")) text
+        var out = if (!text.contains("<$TAG ") && !text.contains("<$OLD_TAG ")) text
         else BLOCK.replace(text) { unescape(it.groupValues[1]) }
-        return if (END_CONVERSATION_MARKER in collapsed) collapsed.replace(END_CONVERSATION_MARKER, "").trimEnd()
-        else collapsed
+        if (END_CONVERSATION_MARKER in out) out = out.replace(END_CONVERSATION_MARKER, "")
+        if ("react_" in out) {
+            out = REACT_EMOJI.replace(out, "")
+            out = REACT_GIF.replace(out, "")
+        }
+        return if (out === text) text else out.trimEnd()
     }
 
     fun cleanTitle(title: String): String {

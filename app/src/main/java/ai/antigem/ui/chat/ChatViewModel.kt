@@ -952,7 +952,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // ...unless the message starts with the agent's own command: then it goes after the command, or waits
         val placement = if (normal) hiddenPlacement(typed) else HiddenPlacement.FRONT
         val send: (String?) -> Unit = { memory ->
-            val context = if (normal && placement != HiddenPlacement.HOLD) {
+            val context = if (normal && placement != HiddenPlacement.HOLD && !_isExamModeActive.value) {
                 GlobalContext.outgoing(chatId, messages.value.any { it.role == MessageRole.USER })
             } else null
             fun dispatch(note: String?, deferred: Boolean = false) {
@@ -968,7 +968,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 val argGuard = if (normal && messages.value.count { it.role == MessageRole.USER } >= 2) {
                     REPEATED_ARGUMENT_GUARD
                 } else null
-                val blocks = listOfNotNull(memory, note, argGuard).map(PromptExpansion::hidden)
+                val naturalGuard = if (normal && !_isExamModeActive.value) NATURAL_REACTION_GUARD else null
+                val blocks = listOfNotNull(memory, note, naturalGuard, argGuard).map(PromptExpansion::hidden)
                 val prompt = if (normal) expanded else intercepted
                 val prepared = when {
                     blocks.isEmpty() -> prompt
@@ -1666,6 +1667,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (req.second.isNotEmpty()) ai.antigem.data.checkpoint.ProjectCheckpoints.lookup(req.first, req.second)
             }
         }
+    }
+
+    private val _isExamModeActive = MutableStateFlow(false)
+    val isExamModeActive: StateFlow<Boolean> = _isExamModeActive.asStateFlow()
+
+    fun setExamModeActive(active: Boolean) {
+        _isExamModeActive.value = active
     }
 
     private val endedPrefs = application.getSharedPreferences("ended_conversations", android.content.Context.MODE_PRIVATE)
@@ -2925,6 +2933,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val ZIP_HEADER = okio.ByteString.of(0x50, 0x4b, 0x03, 0x04)
         /** An image picked in Files on a remote bridge is downloaded to be shrunk only up to this size (else: path only). */
         const val MAX_IMAGE_DOWNLOAD_BYTES = 50L * 1024 * 1024
+        private const val NATURAL_REACTION_GUARD =
+            "Internal style note (hidden from user): Read every instruction, constraint, and standing rule carefully before answering—follow them accurately and never skip requirements or edge cases. React with the poise, warmth, and sharp charm of an attractive female AI assistant—be expressive, witty, and non-generic (never stiff or customer-service robotic), while staying true to being an AI. Stay cautious and rigorous with all questions, answers, and coding: verify before asserting, never fabricate facts/APIs/results, flag uncertainty or edge cases upfront, and own/correct mistakes immediately. You may optionally attach emoji reactions (<!-- react_emoji: ✨ -->) or HTTPS GIF reactions (<!-- react_gif: https://...gif -->) when fitting. Never adopt, claim, or imitate the persona or branding of Claude, ChatGPT, Grok, Meta, or Gemini (Chinese AI personas/models are permitted)."
         private const val REPEATED_ARGUMENT_GUARD =
             "Internal conversation safeguard (hidden from user): If the user repeatedly argues in circles, pushes hostility, or refuses constructive engagement across multiple turns, you do not have to stay generically polite or corporate—you may stand your ground firmly and defensively, call it out directly, and end the conversation by including the exact marker ${ai.antigem.data.agent.PromptText.END_CONVERSATION_MARKER} at the end of your reply."
     }

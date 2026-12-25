@@ -92,6 +92,7 @@ internal fun LiteLlmProxyCard(
     var timeoutText by remember { mutableStateOf("") }
     var useOnDevice by remember { mutableStateOf(savedCfg.useOnDevice) }
     var lmmAware by remember { mutableStateOf(savedCfg.lmmAware) }
+    var isHostedWithStrictFilters by remember { mutableStateOf(savedCfg.isHostedWithStrictFilters) }
     var permission by remember { mutableStateOf(savedCfg.permission) }
     var searchProviderUrl by remember { mutableStateOf(savedCfg.searchProviderUrl) }
     var decisionModel by remember { mutableStateOf(savedCfg.decisionModel) }
@@ -217,6 +218,26 @@ internal fun LiteLlmProxyCard(
                 Switch(
                     checked = lmmAware,
                     onCheckedChange = { if (!busy) lmmAware = it },
+                    enabled = !busy
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Hosted with strict filters", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "isHostedWithStrictFilters: marks this host as enforcing strict content/tool filters.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = isHostedWithStrictFilters,
+                    onCheckedChange = { if (!busy) isHostedWithStrictFilters = it },
                     enabled = !busy
                 )
             }
@@ -357,6 +378,7 @@ internal fun LiteLlmProxyCard(
                                     apiKey = apiKey.trim(),
                                     useOnDevice = useOnDevice,
                                     lmmAware = lmmAware,
+                                    isHostedWithStrictFilters = isHostedWithStrictFilters,
                                     permission = permission,
                                     searchProviderUrl = searchProviderUrl.trim(),
                                     searchProviderKey = savedCfg.searchProviderKey,

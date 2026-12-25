@@ -24,6 +24,7 @@ data class LiteLlmSettings(
     val apiKey: String = "",
     val useOnDevice: Boolean = true,
     val lmmAware: Boolean = true,
+    val isHostedWithStrictFilters: Boolean = false,
     val permission: LiteLlmPermission = LiteLlmPermission.STANDARD,
     val searchProviderUrl: String = "",
     val searchProviderKey: String = "",
@@ -54,6 +55,7 @@ object LiteLlmConfig {
     private const val KEY_API_KEY = "api_key"
     private const val KEY_USE_ON_DEVICE = "use_on_device"
     private const val KEY_LMM_AWARE = "lmm_aware"
+    private const val KEY_STRICT_FILTERS = "is_hosted_with_strict_filters"
     private const val KEY_PERMISSION = "permission_level"
     private const val KEY_SEARCH_URL = "search_provider_url"
     private const val KEY_SEARCH_KEY = "search_provider_key"
@@ -69,6 +71,7 @@ object LiteLlmConfig {
             apiKey = sp.getString(KEY_API_KEY, "") ?: "",
             useOnDevice = sp.getBoolean(KEY_USE_ON_DEVICE, true),
             lmmAware = sp.getBoolean(KEY_LMM_AWARE, true),
+            isHostedWithStrictFilters = sp.getBoolean(KEY_STRICT_FILTERS, false),
             permission = LiteLlmPermission.fromId(sp.getString(KEY_PERMISSION, null)),
             searchProviderUrl = sp.getString(KEY_SEARCH_URL, "") ?: "",
             searchProviderKey = sp.getString(KEY_SEARCH_KEY, "") ?: "",
@@ -85,6 +88,7 @@ object LiteLlmConfig {
             .putString(KEY_API_KEY, settings.apiKey.trim())
             .putBoolean(KEY_USE_ON_DEVICE, settings.useOnDevice)
             .putBoolean(KEY_LMM_AWARE, settings.lmmAware)
+            .putBoolean(KEY_STRICT_FILTERS, settings.isHostedWithStrictFilters)
             .putString(KEY_PERMISSION, settings.permission.id)
             .putString(KEY_SEARCH_URL, settings.searchProviderUrl.trim())
             .putString(KEY_SEARCH_KEY, settings.searchProviderKey.trim())

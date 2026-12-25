@@ -116,6 +116,7 @@ import ai.antigem.ui.components.AttachmentSelectorBottomSheet
 import ai.antigem.ui.components.ChatInputBar
 import ai.antigem.ui.components.ChatTelemetryDialog
 import ai.antigem.ui.components.CustomSystemPromptDialog
+import ai.antigem.ui.components.ExamModeDialog
 import ai.antigem.ui.components.LiveSummarizingCard
 import ai.antigem.ui.components.MessageBubble
 import ai.antigem.ui.components.RawPayloadDialog
@@ -581,6 +582,7 @@ fun ChatScreen(
     var showRawPayloadDialog by remember { mutableStateOf<String?>(null) }
     var showChatTelemetryDialog by remember { mutableStateOf(false) }
     var showCustomSystemPromptDialog by remember { mutableStateOf(false) }
+    var showExamModeDialog by remember { mutableStateOf(false) }
     val showSettingsDialog = navigation.history.top.isSettings
     var showAttachmentSelector by remember(currentConv?.id) { mutableStateOf(false) }
     var showAttachFromFiles by remember { mutableStateOf(false) }
@@ -4073,7 +4075,17 @@ fun ChatScreen(
             conversation = currentConv,
             messages = messages,
             onDismiss = { showChatTelemetryDialog = false },
-            onOpenSystemPrompt = { showCustomSystemPromptDialog = true }
+            onOpenSystemPrompt = { showCustomSystemPromptDialog = true },
+            onOpenExamMode = { showExamModeDialog = true }
+        )
+    }
+
+    if (windowVisible && showExamModeDialog) {
+        ExamModeDialog(
+            availableModels = enabledModels,
+            initialModelId = selectedModelId,
+            onExamActiveChanged = { viewModel.setExamModeActive(it) },
+            onDismiss = { showExamModeDialog = false }
         )
     }
 
