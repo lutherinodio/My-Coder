@@ -62,9 +62,11 @@ fun AndroidDevScreen(
         AndroidDevManager.init(context)
         AdbConnectManager.init(context)
         AndroidDevManager.refreshPage().join()
-        // The terminal (or an agent) changes things while the user is away; keep the page live
+        // The terminal (or an agent) changes things while the user is away; keep the page live.
+        // A 2 s poll woke the CPU constantly for a settings page — 30 s keeps it fresh at a fraction
+        // of the battery cost (each chroot refresh can exec a root shell).
         while (true) {
-            delay(2000)
+            delay(30_000)
             if (!AndroidDevManager.state.value.busy) AndroidDevManager.refreshPage().join()
         }
     }

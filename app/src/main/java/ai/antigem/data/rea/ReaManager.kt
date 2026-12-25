@@ -298,7 +298,7 @@ object ReaManager {
         if (!_state.value.statusKnown) report(L.settings.setup.unknown, isError = true)
     }
 
-    private const val CHROOT_STATUS_MS = 15_000L
+    private const val CHROOT_STATUS_MS = 60_000L
     @Volatile private var chrootStatus: Map<String, String>? = null
     @Volatile private var chrootStatusFor: String? = null
     @Volatile private var chrootStatusAt = 0L

@@ -71,3 +71,32 @@ All text strings are rebranded. These are vector/drawn assets needing design wor
 
 Releases build one APK: arm64, unrooted (x86_64 and chroot variants removed from
 `.github/workflows/release.yml`). Restore those build lines from git history if that changes.
+
+## 5. Linux environment: Kali NetHunter Rootless (planned)
+
+Add NetHunter Rootless as a second distribution next to the official Termux bootstrap
+(`SourceKind.OFFICIAL | ZIP` today, `LinuxSetup.kt:126`):
+
+- [ ] New `SourceKind.NETHUNTER` → download the official NetHunter rootless rootfs
+      (icon: `images/kali-nethunter-rootless` from the offsec packaging; ARM64 build) and extract
+      it proot-distro style into `var/lib/proot-distro/containers/<nethunter>/rootfs` so REA's
+      rootfs helpers keep working
+- [ ] Login shell: `proot` with the NetHunter defaults (termux-exec, /sdcard bind, Kali sources)
+- [ ] REA compatibility: `rea-setup.sh` must detect Kali (apt sources differ; some package names
+      differ — openjdk-21 exists in Kali, but pin explicitly) — the setup script lives in the
+      upstream `antigem/antigem_plugins` repo, coordinate there
+- [ ] Note: NetHunter rootless is still proot — the same translation overhead as Ubuntu. It fixes
+      dependency breakage vs Ubuntu, not the CPU cost of proot itself.
+
+## 6. REA installs: drop the Ubuntu apt dependency (upstream)
+
+`ReaManager` downloads setup files from `antigem/antigem_plugins@main`
+(`rea/skills/rea/scripts/rea-setup.sh`), which installs JAVA/NODE/JADX/APKTOOL via the
+container's apt. Ubuntu's repos are old and pull many generic packages, and the container's
+daemons + proot translation keep the CPU busy. Fix belongs in that repo:
+
+- [ ] JAVA: download a Temurin JRE tarball (arm64) directly instead of `apt install openjdk-21`
+- [ ] NODE: already nvm-based (good)
+- [ ] JADX: ship the release zip (jadx-headless-mcp jar is already downloaded directly)
+- [ ] APKTOOL: already the official jar (good) — only the framework install uses apt paths
+- [ ] Disable container services/cron in the proot image entrypoint so nothing keeps the CPU awake

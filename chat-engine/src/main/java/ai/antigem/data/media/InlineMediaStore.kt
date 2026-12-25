@@ -51,7 +51,7 @@ object InlineMediaStore : InlineMediaCache() {
     fun init(context: Context) {
         val d = File(context.cacheDir, DIR)
         dir = d
-        Thread({ runCatching { d.mkdirs(); trim(d) } }, "inline-media-trim").start()
+        Thread({ try { d.mkdirs(); trim(d) } catch (_: Exception) { /* trim is best effort */ } }, "inline-media-trim").start()
     }
 
     /**

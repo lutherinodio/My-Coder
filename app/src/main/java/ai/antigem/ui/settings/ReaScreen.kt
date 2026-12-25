@@ -66,9 +66,11 @@ fun ReaScreen(
         ReaManager.init(context)
         AdbConnectManager.init(context)
         ReaManager.refreshPage().join()
-        // The terminal and other screens change things while the user is away; keep the page live
+        // The terminal and other screens change things while the user is away; keep the page live.
+        // A 2 s loop here woke the CPU constantly and each chroot refresh can exec a root shell —
+        // 30 s is still fresh enough for a settings page and sips battery by comparison.
         while (true) {
-            delay(2000)
+            delay(30_000)
             if (!ReaManager.state.value.busy) ReaManager.refreshPage().join()
         }
     }
