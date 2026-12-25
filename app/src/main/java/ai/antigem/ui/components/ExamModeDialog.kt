@@ -243,12 +243,12 @@ fun ExamModeDialog(
                                 onExpandedChange = { modelDropdownOpen = !modelDropdownOpen }
                             ) {
                                 OutlinedTextField(
-                                    value = availableModels.firstOrNull { it.id == selectedModelId }?.name ?: selectedModelId,
+                                    value = availableModels.firstOrNull { it.id == selectedModelId }?.displayName ?: selectedModelId,
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text("Grader AI model") },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelDropdownOpen) },
-                                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
                                 )
                                 ExposedDropdownMenu(
                                     expanded = modelDropdownOpen,
@@ -256,7 +256,7 @@ fun ExamModeDialog(
                                 ) {
                                     availableModels.take(30).forEach { m ->
                                         DropdownMenuItem(
-                                            text = { Text(m.name.ifBlank { m.id }) },
+                                            text = { Text(m.displayName.ifBlank { m.id }) },
                                             onClick = {
                                                 selectedModelId = m.id
                                                 modelDropdownOpen = false
