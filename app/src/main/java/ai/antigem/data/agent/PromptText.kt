@@ -11,12 +11,19 @@ internal object PromptText {
     internal val BLOCK = Regex("<$TAG_NAME command=\"([^\"]*)\">[\\s\\S]*?</$TAG_NAME>")
     private val ATTACHED_FILES = Regex("<attached-files>[\\s\\S]*?</attached-files>")
 
+    /** Hidden marker emitted by an assistant to lock/end an unproductive or hostile conversation. */
+    const val END_CONVERSATION_MARKER = "<!-- end_conversation -->"
+
     /** A closer inside a variable value would end the block early; the word joiner keeps the text but breaks the tag. */
     internal fun breakClosers(value: String): String =
         value.replace("</$TAG>", "</$TAG\u2060>").replace("</$OLD_TAG>", "</$OLD_TAG\u2060>")
 
-    fun collapse(text: String): String =
-        if (!text.contains("<$TAG ") && !text.contains("<$OLD_TAG ")) text else BLOCK.replace(text) { unescape(it.groupValues[1]) }
+    fun collapse(text: String): String {
+        val collapsed = if (!text.contains("<$TAG ") && !text.contains("<$OLD_TAG ")) text
+        else BLOCK.replace(text) { unescape(it.groupValues[1]) }
+        return if (END_CONVERSATION_MARKER in collapsed) collapsed.replace(END_CONVERSATION_MARKER, "").trimEnd()
+        else collapsed
+    }
 
     fun cleanTitle(title: String): String {
         if (!title.contains("<$TAG") && !title.contains("<$OLD_TAG") && !title.contains("<attached-files>")) return title

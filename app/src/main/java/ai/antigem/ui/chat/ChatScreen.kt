@@ -1111,6 +1111,15 @@ fun ChatScreen(
         }
     }
     val thinkingPref by viewModel.thinkingPreference.collectAsState()
+    val endedConversations by viewModel.endedConversations.collectAsState()
+    val isEndedChat = currentConv?.id?.let { it in endedConversations } == true
+    val lastAssistantText = messages.lastOrNull { it.role == ai.antigem.domain.model.MessageRole.ASSISTANT }?.content
+    LaunchedEffect(currentConv?.id, lastAssistantText) {
+        val convId = currentConv?.id ?: return@LaunchedEffect
+        if (lastAssistantText?.contains(ai.antigem.data.agent.PromptText.END_CONVERSATION_MARKER) == true) {
+            viewModel.markConversationEnded(convId)
+        }
+    }
     val terminatedToolDialogState by viewModel.terminatedToolDialog.collectAsState()
     val isConversationsLoading by viewModel.isConversationsLoading.collectAsState()
     val hasReceivedInitialSync by viewModel.hasReceivedInitialSync.collectAsState()
@@ -2538,6 +2547,32 @@ fun ChatScreen(
     val chatFooter: @Composable ColumnScope.() -> Unit = {
         if (isReadOnlyChat) {
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), content = chatAccessories)
+            EmbeddedTabs(AppViewMode.CHAT, Modifier.padding(
+                horizontal = BottomBarSidePadding, vertical = BottomBarVerticalPadding
+            ))
+        } else if (isEndedChat) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = BottomBarSidePadding, vertical = BottomBarVerticalPadding),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "This conversation has ended.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = { viewModel.startNewChat(currentConv?.agent ?: newChatAgent) },
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(L.common.newChat) }
+                }
+            }
             EmbeddedTabs(AppViewMode.CHAT, Modifier.padding(
                 horizontal = BottomBarSidePadding, vertical = BottomBarVerticalPadding
             ))

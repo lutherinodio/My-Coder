@@ -24,8 +24,12 @@ import ai.antigem.data.agent.dsh.DshCustomModel
 import ai.antigem.data.agent.dsh.DshCustomProvider
 import ai.antigem.data.agent.dsh.DshJson
 import ai.antigem.data.agent.dsh.DshSettings
+import ai.antigem.data.agent.litellm.LiteLlmConfig
+import ai.antigem.data.agent.litellm.LiteLlmPermission
+import ai.antigem.data.agent.litellm.LiteLlmSettings
 import ai.antigem.data.agent.opencode.OpenCodeCustomModel
 import ai.antigem.data.agent.opencode.OpenCodeCustomProvider
+import ai.antigem.data.remote.AndroidLocalBridgeServer
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.i18n.L
 import ai.antigem.ui.chat.ChatViewModel
@@ -47,9 +51,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
-private const val LITELLM_PREFS = "litellm_proxy_prefs"
-private const val KEY_PROXY_URL = "proxy_url"
-private const val DEFAULT_LITELLM_URL = "http://127.0.0.1:4000"
+private const val DEFAULT_LITELLM_URL = LiteLlmSettings.DEFAULT_PROXY_URL
 private const val PROVIDER_NAME = "LiteLLM"
 
 private val LITELLM_AGENTS = listOf(
@@ -61,10 +63,13 @@ private val LITELLM_AGENTS = listOf(
 
 private val liteLlmHttp by lazy {
     OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 }
+
+private data class LiteLlmDiscoveredModel(val id: String, val isLmm: Boolean)
 
 /**
  * Shared LiteLLM Proxy configuration card on Settings → Agents → Manage agents.
@@ -79,12 +84,19 @@ internal fun LiteLlmProxyCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember(context) { context.getSharedPreferences(LITELLM_PREFS, Context.MODE_PRIVATE) }
+    val savedCfg = remember(context) { LiteLlmConfig.load(context) }
 
-    var proxyUrl by remember { mutableStateOf(prefs.getString(KEY_PROXY_URL, DEFAULT_LITELLM_URL) ?: DEFAULT_LITELLM_URL) }
-    var apiKey by remember { mutableStateOf("") }
+    var proxyUrl by remember { mutableStateOf(savedCfg.proxyUrl) }
+    var apiKey by remember { mutableStateOf(savedCfg.apiKey) }
     var showKey by remember { mutableStateOf(false) }
     var timeoutText by remember { mutableStateOf("") }
+    var useOnDevice by remember { mutableStateOf(savedCfg.useOnDevice) }
+    var lmmAware by remember { mutableStateOf(savedCfg.lmmAware) }
+    var permission by remember { mutableStateOf(savedCfg.permission) }
+    var searchProviderUrl by remember { mutableStateOf(savedCfg.searchProviderUrl) }
+    var decisionModel by remember { mutableStateOf(savedCfg.decisionModel) }
+    var embeddingModel by remember { mutableStateOf(savedCfg.embeddingModel) }
+    var deciderModel by remember { mutableStateOf(savedCfg.deciderModel) }
 
     val availableTargets = remember(enabledAgents) {
         val enabledCoding = LITELLM_AGENTS.filter { it in enabledAgents }
@@ -92,7 +104,8 @@ internal fun LiteLlmProxyCard(
     }
     var selectedTargets by remember(availableTargets) { mutableStateOf(availableTargets.toSet()) }
     var configuredAgents by remember { mutableStateOf<Set<AgentKind>>(emptySet()) }
-    var previewModels by remember { mutableStateOf<List<String>>(emptyList()) }
+    var previewModels by remember { mutableStateOf<List<LiteLlmDiscoveredModel>>(emptyList()) }
+    var showAdvancedRoles by remember { mutableStateOf(false) }
 
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -166,6 +179,114 @@ internal fun LiteLlmProxyCard(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Permission level", style = MaterialTheme.typography.labelLarge)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    LiteLlmPermission.entries.forEach { level ->
+                        FilterChip(
+                            selected = permission == level,
+                            onClick = { if (!busy) permission = level },
+                            label = { Text(level.label) }
+                        )
+                    }
+                }
+                Text(
+                    permission.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("LMM (multimodal) awareness", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Detects vision/multimodal models and enables image inputs automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = lmmAware,
+                    onCheckedChange = { if (!busy) lmmAware = it },
+                    enabled = !busy
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Use On-Device as part of LiteLLM", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Includes on-device models and exposes litellm_mcp at http://127.0.0.1:${AndroidLocalBridgeServer.DEFAULT_PORT}/litellm",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = useOnDevice,
+                    onCheckedChange = { if (!busy) useOnDevice = it },
+                    enabled = !busy
+                )
+            }
+
+            TextButton(onClick = { showAdvancedRoles = !showAdvancedRoles }) {
+                Text(if (showAdvancedRoles) "Hide custom routing & search roles" else "Configure custom search, decision, embedding & decider models")
+            }
+
+            if (showAdvancedRoles) {
+                OutlinedTextField(
+                    value = deciderModel,
+                    onValueChange = { deciderModel = it; statusMessage = null },
+                    label = { Text("Custom decider model") },
+                    placeholder = { Text(LiteLlmSettings.DEFAULT_DECIDER_MODEL) },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = decisionModel,
+                    onValueChange = { decisionModel = it; statusMessage = null },
+                    label = { Text("Custom decision model") },
+                    placeholder = { Text("gpt-4o-mini") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = embeddingModel,
+                    onValueChange = { embeddingModel = it; statusMessage = null },
+                    label = { Text("Custom embedding model") },
+                    placeholder = { Text("text-embedding-3-small") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = searchProviderUrl,
+                    onValueChange = { searchProviderUrl = it; statusMessage = null },
+                    label = { Text("Custom search provider URL (optional)") },
+                    placeholder = { Text("https://searx.example/search?format=json&q={query}") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -187,8 +308,12 @@ internal fun LiteLlmProxyCard(
             }
 
             if (previewModels.isNotEmpty()) {
+                val lmmCount = previewModels.count { it.isLmm }
+                val lmmNote = if (lmmAware && lmmCount > 0) " · $lmmCount LMM" else ""
                 Text(
-                    "Models (${previewModels.size}): ${previewModels.take(6).joinToString(", ")}${if (previewModels.size > 6) "…" else ""}",
+                    "Models (${previewModels.size}$lmmNote): " +
+                        previewModels.take(6).joinToString(", ") { if (lmmAware && it.isLmm) "${it.id} (LMM)" else it.id } +
+                        if (previewModels.size > 6) "…" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -225,12 +350,27 @@ internal fun LiteLlmProxyCard(
                         statusMessage = null
                         isError = false
                         scope.launch {
-                            prefs.edit().putString(KEY_PROXY_URL, rootUrl).apply()
+                            LiteLlmConfig.save(
+                                context,
+                                LiteLlmSettings(
+                                    proxyUrl = rootUrl,
+                                    apiKey = apiKey.trim(),
+                                    useOnDevice = useOnDevice,
+                                    lmmAware = lmmAware,
+                                    permission = permission,
+                                    searchProviderUrl = searchProviderUrl.trim(),
+                                    searchProviderKey = savedCfg.searchProviderKey,
+                                    decisionModel = decisionModel.trim(),
+                                    embeddingModel = embeddingModel.trim(),
+                                    deciderModel = deciderModel.trim()
+                                )
+                            )
                             val result = applyLiteLlmProxy(
                                 vm = vm,
                                 rootUrl = rootUrl,
                                 apiKey = apiKey.trim().ifBlank { null },
                                 timeoutSec = timeoutSec,
+                                lmmAware = lmmAware,
                                 targets = selectedTargets
                             )
                             val detected = detectLiteLlmAgents(vm)
@@ -278,7 +418,9 @@ internal fun LiteLlmProxyCard(
                             busy = false
                             res.onSuccess { ids ->
                                 previewModels = ids
-                                statusMessage = "Connected in ${elapsed} ms · ${ids.size} models"
+                                val lmmCount = ids.count { it.isLmm }
+                                statusMessage = "Connected in ${elapsed} ms · ${ids.size} models" +
+                                    if (lmmAware && lmmCount > 0) " ($lmmCount LMM)" else ""
                                 isError = false
                             }.onFailure { err ->
                                 statusMessage = err.message ?: "Connection failed"
@@ -322,12 +464,12 @@ internal fun LiteLlmProxyCard(
 }
 
 private data class SyncSummary(val message: String, val hasErrors: Boolean)
-private data class DetectedLiteLlm(val agents: Set<AgentKind>, val baseUrl: String?, val models: List<String>)
+private data class DetectedLiteLlm(val agents: Set<AgentKind>, val baseUrl: String?, val models: List<LiteLlmDiscoveredModel>)
 
 private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
     val found = mutableSetOf<AgentKind>()
     var baseUrl: String? = null
-    var models: List<String> = emptyList()
+    var models: List<LiteLlmDiscoveredModel> = emptyList()
 
     vm.claudeBackend.refreshProviders()
     vm.claudeBackend.providers.value
@@ -335,7 +477,7 @@ private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
         ?.let { p ->
             found += AgentKind.CLAUDE
             baseUrl = normalizeLiteLlmRoot(p.base_url) ?: baseUrl
-            if (models.isEmpty()) models = p.models.map { it.id }
+            if (models.isEmpty()) models = p.models.map { LiteLlmDiscoveredModel(it.id, LiteLlmSettings.isLikelyLmm(it.id)) }
         }
 
     vm.codexBackend.client.providers().getOrNull()?.providers
@@ -343,7 +485,7 @@ private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
         ?.let { p ->
             found += AgentKind.CODEX
             baseUrl = normalizeLiteLlmRoot(p.base_url) ?: baseUrl
-            if (models.isEmpty()) models = p.models.map { it.id }
+            if (models.isEmpty()) models = p.models.map { LiteLlmDiscoveredModel(it.id, it.images || LiteLlmSettings.isLikelyLmm(it.id)) }
         }
 
     vm.openCodeBackend.client.customProviders().getOrNull()
@@ -351,7 +493,7 @@ private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
         ?.let { p ->
             found += AgentKind.OPENCODE
             baseUrl = normalizeLiteLlmRoot(p.base_url) ?: baseUrl
-            if (models.isEmpty()) models = p.models.map { it.id }
+            if (models.isEmpty()) models = p.models.map { LiteLlmDiscoveredModel(it.id, it.images || LiteLlmSettings.isLikelyLmm(it.id)) }
         }
 
     vm.dshBackend.settings.load()?.custom_providers
@@ -359,7 +501,7 @@ private suspend fun detectLiteLlmAgents(vm: ChatViewModel): DetectedLiteLlm {
         ?.let { p ->
             found += AgentKind.DSH
             baseUrl = normalizeLiteLlmRoot(p.base_url) ?: baseUrl
-            if (models.isEmpty()) models = p.models.map { it.id }
+            if (models.isEmpty()) models = p.models.map { LiteLlmDiscoveredModel(it.id, it.images || LiteLlmSettings.isLikelyLmm(it.id)) }
         }
 
     return DetectedLiteLlm(found, baseUrl, models)
@@ -373,7 +515,7 @@ private fun normalizeLiteLlmRoot(raw: String): String? {
     return u
 }
 
-private suspend fun fetchLiteLlmModels(v1Url: String, apiKey: String?): Result<List<String>> = withContext(Dispatchers.IO) {
+private suspend fun fetchLiteLlmModels(v1Url: String, apiKey: String?): Result<List<LiteLlmDiscoveredModel>> = withContext(Dispatchers.IO) {
     runCatching {
         val reqBuilder = Request.Builder().url("$v1Url/models").get()
         if (!apiKey.isNullOrBlank()) {
@@ -386,9 +528,17 @@ private suspend fun fetchLiteLlmModels(v1Url: String, apiKey: String?): Result<L
             }
             val root = DshJson.parseToJsonElement(body).jsonObject
             val data = root["data"]?.jsonArray ?: JsonArray(emptyList())
+            val seen = HashSet<String>()
             data.mapNotNull { el ->
-                el.jsonObject["id"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-            }.distinct()
+                val obj = el.jsonObject
+                val id = obj["id"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                if (!seen.add(id)) return@mapNotNull null
+                val mode = obj["mode"]?.jsonPrimitive?.content.orEmpty()
+                val supportsVision = obj["supports_vision"]?.jsonPrimitive?.content == "true" ||
+                    mode.contains("vision", ignoreCase = true) ||
+                    LiteLlmSettings.isLikelyLmm(id)
+                LiteLlmDiscoveredModel(id, supportsVision)
+            }
         }
     }
 }
@@ -398,11 +548,12 @@ private suspend fun applyLiteLlmProxy(
     rootUrl: String,
     apiKey: String?,
     timeoutSec: Int,
+    lmmAware: Boolean,
     targets: Set<AgentKind>
 ): SyncSummary {
     val v1Url = "$rootUrl/v1"
     val modelResult = fetchLiteLlmModels(v1Url, apiKey)
-    val modelIds = modelResult.getOrElse { emptyList() }
+    val discovered = modelResult.getOrElse { emptyList() }
     val updated = mutableListOf<String>()
     val failed = mutableListOf<String>()
 
@@ -410,8 +561,8 @@ private suspend fun applyLiteLlmProxy(
         vm.claudeBackend.refreshProviders()
         val existing = vm.claudeBackend.providers.value
             .firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == rootUrl }
-        val models = if (modelIds.isNotEmpty()) {
-            modelIds.map { ClaudeProviderModel(id = it) }
+        val models = if (discovered.isNotEmpty()) {
+            discovered.map { ClaudeProviderModel(id = it.id) }
         } else {
             existing?.models.orEmpty()
         }
@@ -436,8 +587,8 @@ private suspend fun applyLiteLlmProxy(
     if (AgentKind.CODEX in targets) {
         val existing = vm.codexBackend.client.providers().getOrNull()?.providers
             ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == v1Url }
-        val models = if (modelIds.isNotEmpty()) {
-            modelIds.map { CodexProviderModel(id = it) }
+        val models = if (discovered.isNotEmpty()) {
+            discovered.map { CodexProviderModel(id = it.id, images = lmmAware && it.isLmm) }
         } else {
             existing?.models.orEmpty()
         }
@@ -459,8 +610,8 @@ private suspend fun applyLiteLlmProxy(
     if (AgentKind.OPENCODE in targets) {
         val existing = vm.openCodeBackend.client.customProviders().getOrNull()
             ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == v1Url }
-        val models = if (modelIds.isNotEmpty()) {
-            modelIds.map { OpenCodeCustomModel(id = it) }
+        val models = if (discovered.isNotEmpty()) {
+            discovered.map { OpenCodeCustomModel(id = it.id, images = lmmAware && it.isLmm) }
         } else {
             existing?.models.orEmpty()
         }
@@ -488,8 +639,8 @@ private suspend fun applyLiteLlmProxy(
             val existing = cfg.custom_providers.firstOrNull {
                 it.id == "litellm" || it.name.equals(PROVIDER_NAME, ignoreCase = true)
             }
-            val models = if (modelIds.isNotEmpty()) {
-                modelIds.map { DshCustomModel(id = it) }
+            val models = if (discovered.isNotEmpty()) {
+                discovered.map { DshCustomModel(id = it.id, images = lmmAware && it.isLmm) }
             } else {
                 existing?.models.orEmpty()
             }
@@ -521,7 +672,7 @@ private suspend fun applyLiteLlmProxy(
 
     val parts = buildList {
         if (updated.isNotEmpty()) {
-            val modelNote = if (modelIds.isNotEmpty()) " (${modelIds.size} models)" else " (0 models fetched)"
+            val modelNote = if (discovered.isNotEmpty()) " (${discovered.size} models)" else " (0 models fetched)"
             add("Saved for ${updated.joinToString(", ")}$modelNote")
         }
         if (modelResult.isFailure && updated.isNotEmpty()) {

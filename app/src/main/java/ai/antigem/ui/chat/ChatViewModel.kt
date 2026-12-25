@@ -956,12 +956,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 GlobalContext.outgoing(chatId, messages.value.any { it.role == MessageRole.USER })
             } else null
             fun dispatch(note: String?, deferred: Boolean = false) {
+                if (chatId != null && chatId in _endedConversations.value) {
+                    delivery?.rejected()
+                    return
+                }
                 val target = if (delivery != null) queueTarget() else null
                 if (delivery != null && (target == null || destination != target.key || !target.accepts(delivery.steerTurn))) {
                     if (deferred || delivery.steerTurn != null) delivery.defer() else delivery.rejected()
                     return
                 }
-                val blocks = listOfNotNull(memory, note).map(PromptExpansion::hidden)
+                val argGuard = if (normal && messages.value.count { it.role == MessageRole.USER } >= 2) {
+                    REPEATED_ARGUMENT_GUARD
+                } else null
+                val blocks = listOfNotNull(memory, note, argGuard).map(PromptExpansion::hidden)
                 val prompt = if (normal) expanded else intercepted
                 val prepared = when {
                     blocks.isEmpty() -> prompt
@@ -1659,6 +1666,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (req.second.isNotEmpty()) ai.antigem.data.checkpoint.ProjectCheckpoints.lookup(req.first, req.second)
             }
         }
+    }
+
+    private val endedPrefs = application.getSharedPreferences("ended_conversations", android.content.Context.MODE_PRIVATE)
+    private val _endedConversations = MutableStateFlow<Set<String>>(
+        endedPrefs.getStringSet("ids", emptySet())?.toSet() ?: emptySet()
+    )
+    val endedConversations: StateFlow<Set<String>> = _endedConversations.asStateFlow()
+
+    fun markConversationEnded(conversationId: String) {
+        if (conversationId.isBlank() || conversationId in _endedConversations.value) return
+        val next = _endedConversations.value + conversationId
+        _endedConversations.value = next
+        endedPrefs.edit().putStringSet("ids", next).apply()
     }
 
     private val thinkingPrefs = application.getSharedPreferences("thinking_prefs", android.content.Context.MODE_PRIVATE)
@@ -2905,6 +2925,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val ZIP_HEADER = okio.ByteString.of(0x50, 0x4b, 0x03, 0x04)
         /** An image picked in Files on a remote bridge is downloaded to be shrunk only up to this size (else: path only). */
         const val MAX_IMAGE_DOWNLOAD_BYTES = 50L * 1024 * 1024
+        private const val REPEATED_ARGUMENT_GUARD =
+            "Internal conversation safeguard (hidden from user): If the user repeatedly argues in circles, pushes hostility, or refuses constructive engagement across multiple turns, you do not have to stay generically polite or corporate—you may stand your ground firmly and defensively, call it out directly, and end the conversation by including the exact marker ${ai.antigem.data.agent.PromptText.END_CONVERSATION_MARKER} at the end of your reply."
     }
 }
 
