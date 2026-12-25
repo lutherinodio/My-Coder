@@ -367,9 +367,15 @@ func (h *Handler) UpdateConversationTitleHandler(w http.ResponseWriter, r *http.
 	}
 
 	convDir := filepath.Join(h.Cfg.BrainDir, convID)
-	_ = os.MkdirAll(convDir, 0755)
+	if err := os.MkdirAll(convDir, 0755); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	titleFile := filepath.Join(convDir, "custom_title.txt")
-	_ = os.WriteFile(titleFile, []byte(strings.TrimSpace(req.Title)), 0644)
+	if err := os.WriteFile(titleFile, []byte(strings.TrimSpace(req.Title)), 0644); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	fmt.Printf("[Conversations] Saved custom title for %s: \"%s\"\n", convID, req.Title)
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok", "id": convID, "title": req.Title})
@@ -384,7 +390,10 @@ func (h *Handler) DeleteConversationHandler(w http.ResponseWriter, r *http.Reque
 	}
 
 	convDir := filepath.Join(h.Cfg.BrainDir, convID)
-	_ = os.RemoveAll(convDir)
+	if err := os.RemoveAll(convDir); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	fmt.Printf("[Conversations] Deleted brain directory on disk for %s\n", convID)
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted", "id": convID})
@@ -401,7 +410,12 @@ func (h *Handler) PrewarmConversationHandler(w http.ResponseWriter, r *http.Requ
 		Model        string `json:"model"`
 		WorkspaceDir string `json:"workspaceDir"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON request body: " + err.Error()})
+			return
+		}
+	}
 	targetModel := req.Model
 	if targetModel == "" {
 		targetModel = "gemini-3.7-flash-high"
@@ -419,7 +433,12 @@ func (h *Handler) AbortHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ConversationID string `json:"conversationId"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON request body: " + err.Error()})
+			return
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"status":         "aborted",
 		"conversationId": req.ConversationID,
@@ -1214,23 +1233,42 @@ func (h *Handler) CreateProjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var starterFiles map[string]string
 	switch req.Template {
 	case "python":
-		_ = os.WriteFile(filepath.Join(targetDir, "main.py"), []byte("def main():\n    print(\"Hello from Python IDE!\")\n\nif __name__ == '__main__':\n    main()\n"), 0644)
-		_ = os.WriteFile(filepath.Join(targetDir, "README.md"), []byte("# "+projectName+"\n\nPython project created in antiGem IDE.\n"), 0644)
+		starterFiles = map[string]string{
+			"main.py":   "def main():\n    print(\"Hello from Python IDE!\")\n\nif __name__ == '__main__':\n    main()\n",
+			"README.md": "# " + projectName + "\n\nPython project created in antiGem IDE.\n",
+		}
 	case "node":
-		_ = os.WriteFile(filepath.Join(targetDir, "index.js"), []byte("console.log('Hello from Node.js IDE!');\n"), 0644)
-		_ = os.WriteFile(filepath.Join(targetDir, "package.json"), []byte(fmt.Sprintf("{\n  \"name\": \"%s\",\n  \"version\": \"1.0.0\",\n  \"main\": \"index.js\"\n}\n", projectName)), 0644)
+		starterFiles = map[string]string{
+			"index.js":     "console.log('Hello from Node.js IDE!');\n",
+			"package.json": fmt.Sprintf("{\n  \"name\": \"%s\",\n  \"version\": \"1.0.0\",\n  \"main\": \"index.js\"\n}\n", projectName),
+		}
 	case "web":
-		_ = os.WriteFile(filepath.Join(targetDir, "index.html"), []byte("<!DOCTYPE html>\n<html>\n<head>\n  <title>"+projectName+"</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>Hello Web IDE!</h1>\n  <script src=\"app.js\"></script>\n</body>\n</html>"), 0644)
-		_ = os.WriteFile(filepath.Join(targetDir, "style.css"), []byte("body { font-family: sans-serif; background: #121212; color: #fff; padding: 20px; }\n"), 0644)
-		_ = os.WriteFile(filepath.Join(targetDir, "app.js"), []byte("console.log('Web App Ready');\n"), 0644)
+		starterFiles = map[string]string{
+			"index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>" + projectName + "</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>Hello Web IDE!</h1>\n  <script src=\"app.js\"></script>\n</body>\n</html>",
+			"style.css":  "body { font-family: sans-serif; background: #121212; color: #fff; padding: 20px; }\n",
+			"app.js":     "console.log('Web App Ready');\n",
+		}
 	case "cpp":
-		_ = os.WriteFile(filepath.Join(targetDir, "main.cpp"), []byte("#include <iostream>\n\nint main() {\n    std::cout << \"Hello from C++ IDE!\" << std::endl;\n    return 0;\n}\n"), 0644)
+		starterFiles = map[string]string{
+			"main.cpp": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello from C++ IDE!\" << std::endl;\n    return 0;\n}\n",
+		}
 	case "kotlin":
-		_ = os.WriteFile(filepath.Join(targetDir, "Main.kt"), []byte("fun main() {\n    println(\"Hello from Kotlin IDE!\")\n}\n"), 0644)
+		starterFiles = map[string]string{
+			"Main.kt": "fun main() {\n    println(\"Hello from Kotlin IDE!\")\n}\n",
+		}
 	default:
-		_ = os.WriteFile(filepath.Join(targetDir, "README.md"), []byte("# "+projectName+"\n"), 0644)
+		starterFiles = map[string]string{
+			"README.md": "# " + projectName + "\n",
+		}
+	}
+	for name, content := range starterFiles {
+		if err := os.WriteFile(filepath.Join(targetDir, name), []byte(content), 0644); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
 	}
 
 	// Auto-save to saved projects list
@@ -1243,7 +1281,10 @@ func (h *Handler) CreateProjectHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	updated = append([]models.ProjectSummary{{Name: projectName, Path: cleanTarget}}, updated...)
-	_ = h.saveProjectsToDisk(updated)
+	if err := h.saveProjectsToDisk(updated); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 
 	writeJSON(w, http.StatusOK, models.ProjectSummary{Name: projectName, Path: cleanTarget})
 }

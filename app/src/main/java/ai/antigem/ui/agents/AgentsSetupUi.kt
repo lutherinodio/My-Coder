@@ -258,6 +258,7 @@ fun AgentsSettingsPage(
     modifier: Modifier = Modifier,
     /** Live status per agent: makes the active provider (e.g. a custom OpenAI-compatible one) visible here. */
     statuses: List<AgentStatusEntry> = emptyList(),
+    extraContent: @Composable () -> Unit = {}
 ) {
     var selected by androidx.compose.runtime.saveable.rememberSaveable(enabled) { mutableStateOf(HashSet(enabled)) }
     var confirm by remember { mutableStateOf(false) }
@@ -289,6 +290,7 @@ fun AgentsSettingsPage(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        extraContent()
     }
     if (confirm) {
         AlertDialog(

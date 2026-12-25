@@ -426,16 +426,23 @@ object X11DesktopManager {
     fun installBrowser() = runTask(Task.BROWSER) {
         val browser = _state.value.browser
         chroot?.let { install ->
-            // the PPA's key (pinned fingerprint), its source, and a pin so its Chromium / Firefox win over Ubuntu's snap ones
+            // On Debian, Chromium and Firefox ESR live in the main apt repository. On Ubuntu, add xtradeb/apps so
+            // apt installs real deb packages instead of snap stubs.
             val ppa = "https://ppa.launchpadcontent.net/xtradeb/apps/ubuntu"
+            val debPkg = if (browser == Browser.FIREFOX) "firefox-esr" else browser.packageName
             val command = "export DEBIAN_FRONTEND=noninteractive; set -e; " +
-                ". /etc/os-release; command -v curl >/dev/null || { apt-get update && apt-get install -y --no-install-recommends ca-certificates curl; }; " +
+                ". /etc/os-release; " +
+                "if [ \"\$ID\" = \"ubuntu\" ]; then " +
+                "command -v curl >/dev/null || { apt-get update && apt-get install -y --no-install-recommends ca-certificates curl; }; " +
                 "mkdir -p /etc/apt/keyrings; " +
                 "curl -fsSL --retry 3 'https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$XTRADEB_KEY_FINGERPRINT' -o /etc/apt/keyrings/xtradeb.asc.part; " +
                 "mv -f /etc/apt/keyrings/xtradeb.asc.part /etc/apt/keyrings/xtradeb.asc; chmod 644 /etc/apt/keyrings/xtradeb.asc; " +
                 "echo \"deb [signed-by=/etc/apt/keyrings/xtradeb.asc] $ppa \$VERSION_CODENAME main\" > /etc/apt/sources.list.d/xtradeb-apps.list; " +
                 "printf 'Package: chromium* firefox*\\nPin: release o=LP-PPA-xtradeb-apps\\nPin-Priority: 1001\\n' > /etc/apt/preferences.d/antigem-xtradeb; " +
-                "apt-get update && apt-get install -y $KEEP_CONFIGS ${browser.packageName}"
+                "apt-get update && apt-get install -y $KEEP_CONFIGS ${browser.packageName}; " +
+                "else " +
+                "apt-get update && apt-get install -y --no-install-recommends $KEEP_CONFIGS $debPkg; " +
+                "fi"
             chrootTask(install, L.x11.desktopManager.installingLabelInTheUbuntuChroot2(browser.label), command, asRoot = true, timeoutSeconds = 3600)
             return@runTask
         }

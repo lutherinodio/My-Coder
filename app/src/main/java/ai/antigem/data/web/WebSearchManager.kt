@@ -56,12 +56,13 @@ object WebSearchManager {
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                return@withContext Result.failure(Exception("Search HTTP request failed with code ${response.code}"))
+            val html = httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(Exception("Search HTTP request failed with code ${response.code}"))
+                }
+                response.body?.string()
+                    ?: return@withContext Result.failure(Exception("Empty search response body"))
             }
-
-            val html = response.body?.string() ?: return@withContext Result.failure(Exception("Empty search response body"))
             val doc = Jsoup.parse(html)
 
             val results = mutableListOf<SearchResult>()
@@ -130,8 +131,12 @@ object WebSearchManager {
                 .header("User-Agent", USER_AGENT)
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            val html = response.body?.string() ?: return Result.failure(Exception("Empty lite response"))
+            val html = httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return Result.failure(Exception("Lite search HTTP request failed with code ${response.code}"))
+                }
+                response.body?.string() ?: return Result.failure(Exception("Empty lite response"))
+            }
             val doc = Jsoup.parse(html)
 
             val results = mutableListOf<SearchResult>()
@@ -170,14 +175,16 @@ object WebSearchManager {
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                return@withContext Result.failure(Exception("Failed to fetch URL, HTTP ${response.code}"))
+            val (contentType, bodyText) = httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(Exception("Failed to fetch URL, HTTP ${response.code}"))
+                }
+                val ct = response.header("Content-Type") ?: ""
+                val body = response.body?.string()
+                ct to body
             }
-
-            val contentType = response.header("Content-Type") ?: ""
             if (!contentType.contains("text/html") && !contentType.contains("application/xhtml") && !contentType.contains("text/plain")) {
-                val rawBody = response.body?.string()?.take(maxLength) ?: ""
+                val rawBody = bodyText?.take(maxLength) ?: ""
                 return@withContext Result.success(
                     WebpageContent(
                         title = targetUrl,
@@ -188,7 +195,7 @@ object WebSearchManager {
                 )
             }
 
-            val html = response.body?.string() ?: return@withContext Result.failure(Exception("Empty webpage body"))
+            val html = bodyText ?: return@withContext Result.failure(Exception("Empty webpage body"))
             val doc: Document = Jsoup.parse(html, targetUrl)
 
             val pageTitle = doc.title().trim().ifEmpty { targetUrl }

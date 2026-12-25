@@ -115,6 +115,7 @@ import ai.antigem.ui.components.ActiveContextSummaryCard
 import ai.antigem.ui.components.AttachmentSelectorBottomSheet
 import ai.antigem.ui.components.ChatInputBar
 import ai.antigem.ui.components.ChatTelemetryDialog
+import ai.antigem.ui.components.CustomSystemPromptDialog
 import ai.antigem.ui.components.LiveSummarizingCard
 import ai.antigem.ui.components.MessageBubble
 import ai.antigem.ui.components.RawPayloadDialog
@@ -579,6 +580,7 @@ fun ChatScreen(
     val isLocalError = serverStatus is ai.antigem.data.local.LocalServerStatus.Error
     var showRawPayloadDialog by remember { mutableStateOf<String?>(null) }
     var showChatTelemetryDialog by remember { mutableStateOf(false) }
+    var showCustomSystemPromptDialog by remember { mutableStateOf(false) }
     val showSettingsDialog = navigation.history.top.isSettings
     var showAttachmentSelector by remember(currentConv?.id) { mutableStateOf(false) }
     var showAttachFromFiles by remember { mutableStateOf(false) }
@@ -4035,7 +4037,19 @@ fun ChatScreen(
         ChatTelemetryDialog(
             conversation = currentConv,
             messages = messages,
-            onDismiss = { showChatTelemetryDialog = false }
+            onDismiss = { showChatTelemetryDialog = false },
+            onOpenSystemPrompt = { showCustomSystemPromptDialog = true }
+        )
+    }
+
+    if (windowVisible && showCustomSystemPromptDialog) {
+        CustomSystemPromptDialog(
+            initialPrompt = currentConv?.customSystemPrompt,
+            activeSystemPrompt = currentConv?.customSystemPrompt,
+            conversationId = currentConv?.id,
+            workspaceDir = currentConv?.workspaceUri,
+            onSavePrompt = { viewModel.updateCustomSystemPrompt(it) },
+            onDismiss = { showCustomSystemPromptDialog = false }
         )
     }
 

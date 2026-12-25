@@ -2528,13 +2528,23 @@ class AgyChatBackend(
         }
     }
 
+    var thinkingPreferenceProvider: () -> ai.antigem.domain.model.ThinkingPreference = {
+        ai.antigem.domain.model.ThinkingPreference()
+    }
+
+    private fun resolveThinkingBudget(supportsThinking: Boolean): Int {
+        if (!supportsThinking) return 0
+        val pref = thinkingPreferenceProvider()
+        return if (pref.isEnabled) pref.activeTokens else 0
+    }
+
     /** Model, thinking budget and command auto-execution policy a prompt is sent with. */
     private suspend fun promptSettings(): Triple<String, Int, String> {
         val modelEnum = ai.antigem.data.remote.AgyHubClient.resolveModelEnum(_selectedModelId.value)
         val selectedModel = _enabledModels.value.find { it.id == modelEnum }
         val supportsThinking = selectedModel?.supportsThinking ?: (modelEnum.contains("thinking", ignoreCase = true) || modelEnum.contains("flash", ignoreCase = true) || modelEnum.contains("pro", ignoreCase = true))
         val policy = authPrefs.commandAutoExecutionPolicy.firstOrNull() ?: "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER"
-        return Triple(modelEnum, if (supportsThinking) 8192 else 0, policy)
+        return Triple(modelEnum, resolveThinkingBudget(supportsThinking), policy)
     }
 
     val isTranscribingAudio = MutableStateFlow(false)
@@ -2803,7 +2813,7 @@ class AgyChatBackend(
         val modelEnum = ai.antigem.data.remote.AgyHubClient.resolveModelEnum(_selectedModelId.value)
         val selectedModel = _enabledModels.value.find { it.id == modelEnum }
         val supportsThinking = selectedModel?.supportsThinking ?: (modelEnum.contains("thinking", ignoreCase = true) || modelEnum.contains("flash", ignoreCase = true) || modelEnum.contains("pro", ignoreCase = true))
-        val thinkingBudget = if (supportsThinking) 8192 else 0
+        val thinkingBudget = resolveThinkingBudget(supportsThinking)
 
         val convWorkspace = conv.workspaceUri
         val workspaceUri = ai.antigem.data.remote.HostFileUri.of(convWorkspace)
@@ -3451,7 +3461,7 @@ class AgyChatBackend(
             output = summaryDisplay
         )
         if (msg != null) {
-            val updatedToolCalls = msg.toolCalls.map { if (it.stepIndex != null && it.stepIndex == toolCall.stepIndex) completedToolCall else it }
+            val updatedToolCalls = replaceToolCall(msg.toolCalls, completedToolCall)
             updateAssistantMessage(
                 msgId = messageId,
                 content = msg.content,
@@ -3505,7 +3515,7 @@ class AgyChatBackend(
             output = skipSummary
         )
         if (msg != null) {
-            val updatedToolCalls = msg.toolCalls.map { if (it.stepIndex != null && it.stepIndex == toolCall.stepIndex) completedToolCall else it }
+            val updatedToolCalls = replaceToolCall(msg.toolCalls, completedToolCall)
             updateAssistantMessage(
                 msgId = messageId,
                 content = msg.content,
@@ -3547,6 +3557,23 @@ class AgyChatBackend(
         }
     }
 
+    private fun replaceToolCall(
+        list: List<ai.antigem.domain.model.ToolCall>,
+        updated: ai.antigem.domain.model.ToolCall
+    ): List<ai.antigem.domain.model.ToolCall> {
+        var replaced = false
+        val out = list.map { tc ->
+            val matches = tc.id == updated.id || (tc.stepIndex != null && tc.stepIndex == updated.stepIndex)
+            if (matches) {
+                replaced = true
+                updated
+            } else {
+                tc
+            }
+        }
+        return if (replaced) out else out + updated
+    }
+
     fun cancelUserChoices(toolCall: ai.antigem.domain.model.ToolCall, messageId: String) {
         val conv = _currentConversation.value ?: return
         val stepIndex = toolCall.stepIndex
@@ -3569,7 +3596,7 @@ class AgyChatBackend(
             output = L.agent.agyChatBackend.cancelledByUser
         )
         if (msg != null) {
-            val updatedToolCalls = msg.toolCalls.map { if (it.stepIndex != null && it.stepIndex == toolCall.stepIndex) canceledToolCall else it }
+            val updatedToolCalls = replaceToolCall(msg.toolCalls, canceledToolCall)
             updateAssistantMessage(
                 msgId = messageId,
                 content = msg.content,

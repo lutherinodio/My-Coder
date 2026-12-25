@@ -829,18 +829,35 @@ class AgyBridgeService(
                     val thinking = obj.optString("thinking").takeIf { it.isNotBlank() }
 
                     val toolCallsList = mutableListOf<ToolCall>()
-                    val toolsArr = obj.optJSONArray("tool_calls")
+                    val seenToolIds = HashSet<String>()
+                    val toolsArr = obj.optJSONArray("tool_calls") ?: obj.optJSONArray("toolCalls")
                     if (toolsArr != null) {
                         for (t in 0 until toolsArr.length()) {
                             val toolObj = toolsArr.optJSONObject(t) ?: continue
-                            val toolId = toolObj.optString("id").ifBlank { "tool_${conversationId}_$t" }
-                            val toolName = toolObj.optString("name").ifBlank { toolObj.optString("tool_name", "tool") }
+                            val toolId = toolObj.optString("id")
+                                .ifBlank { toolObj.optString("call_id") }
+                                .ifBlank { toolObj.optString("tool_call_id") }
+                                .ifBlank { "tool_${conversationId}_${i}_$t" }
+                            if (!seenToolIds.add(toolId)) continue
+                            val toolName = toolObj.optString("name")
+                                .ifBlank { toolObj.optString("tool_name", "tool") }
+                                .trim()
+                                .ifBlank { "tool" }
                             val toolCmd = toolObj.optString("command").ifBlank {
-                                toolObj.optJSONObject("args")?.toString() ?: toolObj.optJSONObject("parameters")
-                                    ?.toString() ?: ""
+                                toolObj.optJSONObject("args")?.toString()
+                                    ?: toolObj.optJSONObject("parameters")?.toString()
+                                    ?: toolObj.optString("arguments", "")
                             }
                             val toolOut = toolObj.optString("output", "")
-                            val toolStatus = toolObj.optString("status", "SUCCESS")
+                            val rawStatus = toolObj.optString("status", "SUCCESS").uppercase()
+                            val toolStatus = when (rawStatus) {
+                                "RUNNING", "PENDING", "IN_PROGRESS" -> "RUNNING"
+                                "PENDING_APPROVAL", "WAITING" -> "PENDING_APPROVAL"
+                                "AWAITING_CHOICE" -> "AWAITING_CHOICE"
+                                "ERROR", "FAILED" -> "ERROR"
+                                "CANCELED", "CANCELLED" -> "CANCELED"
+                                else -> "SUCCESS"
+                            }
                             toolCallsList.add(
                                 ToolCall(
                                     id = toolId,

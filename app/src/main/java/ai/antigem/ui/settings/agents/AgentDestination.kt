@@ -28,7 +28,12 @@ internal fun AgentDestination(
     val owner = remember(visit.id, nav) { AgentEditor(visit.id, nav) }
     CompositionLocalProvider(LocalAgentEditor provides owner) {
         when (section) {
-            AGENT_SELECTION -> AgentsSettingsPage(vm.enabledAgents.homeValue(), vm.isApplyingAgents.homeValue(), vm::applyAgents, statuses = statuses)
+            AGENT_SELECTION -> {
+                val enabled = vm.enabledAgents.homeValue()
+                AgentsSettingsPage(enabled, vm.isApplyingAgents.homeValue(), vm::applyAgents, statuses = statuses) {
+                    LiteLlmProxyCard(vm, enabled)
+                }
+            }
             GLOBAL_CONTEXT -> GlobalContextScreen()
             AGENT_MEMORY -> AgentMemoryScreen(nav::open)
             MEMORY_LIST -> ManageMemories()

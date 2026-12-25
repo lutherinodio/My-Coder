@@ -86,7 +86,13 @@ private data class CustomProviderResponse(val success: Boolean = false, val erro
 private data class FetchModelsResponse(val success: Boolean = false, val error: String? = null, val models: List<OpenCodeCustomModel> = emptyList())
 
 @Serializable
-private data class FetchModelsRequest(val kind: String, val base_url: String, val api_key: String, val id: String)
+private data class FetchModelsRequest(
+    val kind: String,
+    val base_url: String,
+    val api_key: String,
+    val id: String,
+    val headers: Map<String, String>? = null
+)
 
 /** An install / update of OpenCode running on the bridge (its log grows while it runs). */
 @Serializable
@@ -464,10 +470,36 @@ class OpenCodeBridgeClient(private val bridge: AgyBridgeService = AgyBridgeServi
     }
 
     /** The model ids an endpoint lists (`GET {base}/models`). [savedId]: use that provider's saved key when [apiKey] is blank. */
-    suspend fun fetchModels(kind: String, baseUrl: String, apiKey: String, savedId: String = ""): Result<List<OpenCodeCustomModel>> = runCatching {
-        val body = OpenCodeJson.encodeToString(FetchModelsRequest(kind, baseUrl, apiKey, savedId)).toRequestBody(jsonType)
+    suspend fun fetchModels(
+        kind: String,
+        baseUrl: String,
+        apiKey: String,
+        savedId: String = "",
+        headers: Map<String, String>? = null
+    ): Result<List<OpenCodeCustomModel>> = runCatching {
+        val body = OpenCodeJson.encodeToString(
+            FetchModelsRequest(kind, baseUrl, apiKey, savedId, headers?.takeIf { it.isNotEmpty() })
+        ).toRequestBody(jsonType)
         val r = OpenCodeJson.decodeFromString<FetchModelsResponse>(execute(Request.Builder().url(url("/custom-providers/fetch-models")).post(body).build()))
         if (!r.success) error(r.error ?: "Could not list the models")
         r.models
+    }
+
+    /** Reads the custom system prompt that overrides OpenCode's built-in build/plan agent prompt. */
+    suspend fun getSystemPrompt(): Result<String> = runCatching {
+        val o = OpenCodeJson.parseToJsonElement(execute(Request.Builder().url(url("/system-prompt")).get().build())).obj()
+        if (o.bool("success") != true) error(o.str("error") ?: "Could not load system prompt")
+        o.str("system").orEmpty()
+    }
+
+    /** Sets (or clears when blank) OpenCode's custom system prompt for build/plan agents. */
+    suspend fun setSystemPrompt(prompt: String): Result<Unit> = runCatching {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("system", kotlinx.serialization.json.JsonPrimitive(prompt.trim()))
+        }
+        val req = Request.Builder().url(url("/system-prompt"))
+            .post(OpenCodeJson.encodeToString(JsonElement.serializer(), body).toRequestBody(jsonType)).build()
+        val r = OpenCodeJson.decodeFromString<SimpleResponse>(execute(req))
+        if (!r.success) error(r.error ?: "Could not save system prompt")
     }
 }

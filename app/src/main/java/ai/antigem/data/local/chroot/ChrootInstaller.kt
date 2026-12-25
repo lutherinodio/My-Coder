@@ -32,6 +32,8 @@ enum class UbuntuRelease(val version: String, val label: String) {
 }
 
 sealed class ChrootSource {
+    /** Debian rootfs from Termux's official proot-distro release, checked against its SHA-256. */
+    object Debian : ChrootSource()
     /** Ubuntu Base from cdimage.ubuntu.com: the newest point release, checked against Ubuntu's SHA256SUMS. */
     data class Official(val release: UbuntuRelease) : ChrootSource()
     /** My Coder's preconfigured Ubuntu from its GitHub release. */
@@ -116,6 +118,7 @@ object ChrootInstaller {
     /** The rootfs folder this installer created (so a retry may clear its own partial extraction). */
     private var createdPath: String? = null
     private var downloaded: Pair<String, File>? = null
+    private var chrootCacheDir: File? = null
     /** The archive was an My Coder backup (its manifest came with it): its user, settings and packages are kept. */
     private var restoredBackup: ChrootFound? = null
 
@@ -177,13 +180,21 @@ object ChrootInstaller {
     /** Stops between steps and during the download (a running extraction or apt finishes on its own). */
     fun cancel() {
         job?.cancel()
+        clearDownloadCache()
         _state.value = _state.value.copy(running = false, error = L.local.chrootInstaller.cancelled, failedStep = _state.value.step)
     }
 
     fun reset() {
         if (job?.isActive == true) return
+        clearDownloadCache()
         _state.value = ChrootInstallState()
         _logs.value = emptyList()
+    }
+
+    private fun clearDownloadCache() {
+        downloaded?.second?.delete()
+        downloaded = null
+        chrootCacheDir?.deleteRecursively()
     }
 
     private suspend fun run(context: Context, req: ChrootInstallRequest, from: ChrootInstallStep) {
@@ -249,6 +260,7 @@ object ChrootInstaller {
     private suspend fun download(context: Context, source: ChrootSource): Pair<File, String?> {
         set(ChrootInstallStep.DOWNLOAD, L.local.chrootInstaller.findingTheRelease)
         val (url, sha) = when (source) {
+            is ChrootSource.Debian -> resolveDebian()
             is ChrootSource.Official -> resolveOfficial(source.release)
             is ChrootSource.Prebuilt -> {
                 val pinned = PREBUILT_SHA256[prebuiltAsset()]
@@ -274,6 +286,7 @@ object ChrootInstaller {
             else -> "archive"
         }
         val dir = File(context.cacheDir, "chroot").apply { mkdirs() }
+        chrootCacheDir = dir
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, "rootfs.$ext")
         val part = File(dir, "rootfs.$ext.part")
@@ -315,6 +328,19 @@ object ChrootInstaller {
         log(L.settings.connections.downloaded(L.settings.connections.sizeMb(file.length() / (1 shl 20))))
         downloaded = url to file
         return file to sha
+    }
+
+    private fun resolveDebian(): Pair<String, String> {
+        val arch = if (ChrootManager.defaultArch() == "x86_64") "x86_64" else "aarch64"
+        val pluginUrl = "https://raw.githubusercontent.com/termux/proot-distro/master/distro-plugins/debian.sh"
+        val script = httpText(pluginUrl) ?: throw InstallError("Could not reach proot-distro Debian release manifest")
+        val urlMatch = Regex("""TARBALL_URL\['$arch'\]="([^"]+)"""").find(script)
+            ?: throw InstallError("No Debian rootfs URL found for $arch")
+        val shaMatch = Regex("""TARBALL_SHA256\['$arch'\]="([0-9a-fA-F]{64})"""").find(script)
+            ?: throw InstallError("No Debian SHA-256 checksum found for $arch")
+        val url = urlMatch.groupValues[1]
+        log(L.settings.connections.newest(url.substringAfterLast('/')))
+        return url to shaMatch.groupValues[1].lowercase()
     }
 
     private fun resolveOfficial(release: UbuntuRelease): Pair<String, String> {

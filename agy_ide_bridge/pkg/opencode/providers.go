@@ -266,6 +266,9 @@ func (m *Manager) writeConfig() error {
 			}
 			models[md.ID] = entry
 		}
+		if len(p.Headers) > 0 {
+			settings["headers"] = p.Headers
+		}
 		entry := map[string]interface{}{
 			"name":     p.Name,
 			"package":  pkg,
@@ -298,6 +301,19 @@ func (m *Manager) writeConfig() error {
 	if crew, err := m.loadCrew(); err == nil {
 		mergeCrew(cfg, servers, crew)
 	}
+	// Custom OpenCode system prompt: overrides built-in "build" and "plan" agent prompts so OpenCode uses the
+	// user's own identity/instructions instead of its default "You are OpenCode..." prompt.
+	if sysPrompt := m.loadSystemPromptLocked(); sysPrompt != "" {
+		agents, _ := cfg["agents"].(map[string]json.RawMessage)
+		if agents == nil {
+			agents = map[string]json.RawMessage{}
+		}
+		if raw, mErr := json.Marshal(map[string]interface{}{"system": sysPrompt}); mErr == nil {
+			agents["build"] = raw
+			agents["plan"] = raw
+			cfg["agents"] = agents
+		}
+	}
 	if len(servers) > 0 {
 		cfg["mcp"] = map[string]interface{}{"servers": servers}
 	}
@@ -312,6 +328,65 @@ func (m *Manager) writeConfig() error {
 		cfg["policies"] = policies
 	}
 	return writePrivate(m.configPath(), cfg)
+}
+
+func (m *Manager) systemPromptPath() string {
+	return filepath.Join(m.dataDir(), "system_prompt.json")
+}
+
+func (m *Manager) loadSystemPromptLocked() string {
+	data, err := os.ReadFile(m.systemPromptPath())
+	if err != nil {
+		return ""
+	}
+	var doc struct {
+		System string `json:"system"`
+	}
+	if json.Unmarshal(data, &doc) != nil {
+		return ""
+	}
+	return strings.TrimSpace(doc.System)
+}
+
+func (m *Manager) handleSystemPrompt(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		m.provMu.Lock()
+		sys := m.loadSystemPromptLocked()
+		m.provMu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]interface{}{"success": true, "system": sys})
+	case http.MethodPost:
+		var req struct {
+			System string `json:"system"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid JSON"})
+			return
+		}
+		sys := strings.TrimSpace(req.System)
+		m.provMu.Lock()
+		var err error
+		if sys == "" {
+			err = os.Remove(m.systemPromptPath())
+			if errors.Is(err, os.ErrNotExist) {
+				err = nil
+			}
+		} else {
+			err = writePrivate(m.systemPromptPath(), map[string]string{"system": sys})
+		}
+		m.provMu.Unlock()
+		if err == nil {
+			err = m.writeConfig()
+		}
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]interface{}{"success": false, "error": err.Error()})
+			return
+		}
+		m.reloadQuietly(r.Context())
+		writeJSON(w, http.StatusOK, map[string]interface{}{"success": true, "system": sys})
+	default:
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{"success": false, "error": "method not allowed"})
+	}
 }
 
 // Skills and MCP servers turned off in the app, kept in the bridge's config like the custom providers. OpenCode's
@@ -494,6 +569,25 @@ func validate(p *CustomProvider) error {
 	if p.TimeoutSec < 0 {
 		p.TimeoutSec = 0
 	}
+	if len(p.Headers) > 0 {
+		cleanHeaders := make(map[string]string, len(p.Headers))
+		for k, v := range p.Headers {
+			key := strings.TrimSpace(k)
+			val := strings.TrimSpace(v)
+			if key == "" {
+				continue
+			}
+			if strings.ContainsAny(key, "\r\n\x00:") || strings.ContainsAny(val, "\r\n\x00") {
+				return errors.New("header names and values cannot contain line breaks or control characters")
+			}
+			cleanHeaders[key] = val
+		}
+		if len(cleanHeaders) == 0 {
+			p.Headers = nil
+		} else {
+			p.Headers = cleanHeaders
+		}
+	}
 	seen := map[string]bool{}
 	models := p.Models[:0]
 	for _, md := range p.Models {
@@ -617,9 +711,10 @@ func (m *Manager) reloadQuietly(ctx context.Context) {
 }
 
 type fetchModelsRequest struct {
-	Kind    string `json:"kind"`
-	BaseURL string `json:"base_url"`
-	APIKey  string `json:"api_key"`
+	Kind    string            `json:"kind"`
+	BaseURL string            `json:"base_url"`
+	APIKey  string            `json:"api_key"`
+	Headers map[string]string `json:"headers,omitempty"`
 	// ID: use the saved key of this provider when APIKey is blank (editing a provider).
 	ID string `json:"id"`
 }
@@ -645,13 +740,19 @@ func (m *Manager) handleFetchModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := strings.TrimSpace(req.APIKey)
-	if key == "" && req.ID != "" {
+	headers := req.Headers
+	if (key == "" || len(headers) == 0) && req.ID != "" {
 		m.provMu.Lock()
 		list, _ := m.loadProviders()
 		m.provMu.Unlock()
 		for _, p := range list {
 			if p.ID == req.ID {
-				key = p.APIKey
+				if key == "" {
+					key = p.APIKey
+				}
+				if len(headers) == 0 {
+					headers = p.Headers
+				}
 			}
 		}
 	}
@@ -664,6 +765,12 @@ func (m *Manager) handleFetchModels(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"success": false, "error": err.Error()})
 		return
+	}
+	for k, v := range headers {
+		hk := strings.TrimSpace(k)
+		if hk != "" && !strings.ContainsAny(hk, "\r\n\x00:") && !strings.ContainsAny(v, "\r\n\x00") {
+			hreq.Header.Set(hk, strings.TrimSpace(v))
+		}
 	}
 	if key != "" {
 		if req.Kind == KindAnthropic {

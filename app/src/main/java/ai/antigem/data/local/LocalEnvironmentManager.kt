@@ -1633,6 +1633,13 @@ object LocalEnvironmentManager {
     private suspend fun cleanupFailedInstall(context: Context, authPreferences: AuthPreferences) {
         try {
             log("🧹 Cleaning up incomplete/failed installation via uninstaller (resetEnvironment)...")
+            // Clear cached bootstrap archives and deb temp dirs so failed installs don't leak internal storage.
+            context.cacheDir.listFiles { _, name ->
+                (name.startsWith("bootstrap-") && name.endsWith(".zip")) ||
+                    name == "inner_bootstrap.zip" ||
+                    name == "deb_extract_tmp" ||
+                    name.startsWith("deb_tmp_")
+            }?.forEach { it.deleteRecursively() }
             resetEnvironment(context, installing = true)
             authPreferences.setLocalToolsInstalled(false)
             authPreferences.setLocalToolsEnabled(false)

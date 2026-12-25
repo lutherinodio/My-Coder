@@ -332,6 +332,81 @@ fun OpenCodeSettingsScreen(
             )
         }
 
+        SectionTitle(L.opencode.settings.systemPromptTitle)
+        var savedSysPrompt by remember { mutableStateOf("") }
+        var draftSysPrompt by remember { mutableStateOf("") }
+        var sysSaving by remember { mutableStateOf(false) }
+        var sysFeedback by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(Unit) {
+            backend.client.getSystemPrompt().onSuccess { p ->
+                savedSysPrompt = p
+                draftSysPrompt = p
+            }
+        }
+        ClaudeCard(Modifier.searchableSetting(
+            SettingsSection.OPENCODE_PAGE, L.opencode.settings.systemPromptTitle, hint = L.opencode.settings.systemPromptHint,
+            keywords = "system prompt identity persona override build plan", page = "DEFAULTS"
+        )) {
+            Text(
+                L.opencode.settings.systemPromptHint,
+                fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = draftSysPrompt,
+                onValueChange = { draftSysPrompt = it; sysFeedback = null },
+                placeholder = { Text(L.opencode.settings.systemPromptPlaceholder) },
+                minLines = 3,
+                maxLines = 8,
+                enabled = !sysSaving,
+                modifier = Modifier.fillMaxWidth()
+            )
+            sysFeedback?.let { msg ->
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (savedSysPrompt.isNotBlank() || draftSysPrompt.isNotBlank()) {
+                    TextButton(
+                        enabled = !sysSaving,
+                        onClick = {
+                            sysSaving = true
+                            sysFeedback = null
+                            scope.launch {
+                                backend.client.setSystemPrompt("")
+                                    .onSuccess {
+                                        savedSysPrompt = ""
+                                        draftSysPrompt = ""
+                                        sysFeedback = L.common.done
+                                    }
+                                    .onFailure { sysFeedback = it.message }
+                                sysSaving = false
+                            }
+                        }
+                    ) { Text(L.common.reset) }
+                }
+                Button(
+                    enabled = !sysSaving && draftSysPrompt.trim() != savedSysPrompt,
+                    onClick = {
+                        val trimmed = draftSysPrompt.trim()
+                        sysSaving = true
+                        sysFeedback = null
+                        scope.launch {
+                            backend.client.setSystemPrompt(trimmed)
+                                .onSuccess {
+                                    savedSysPrompt = trimmed
+                                    draftSysPrompt = trimmed
+                                    sysFeedback = L.common.done
+                                }
+                                .onFailure { sysFeedback = it.message }
+                            sysSaving = false
+                        }
+                    }
+                ) { Text(L.common.save) }
+            }
+        }
+
         }
 
         // ---- response timeout (top of Providers page, where API providers live)
@@ -461,6 +536,9 @@ private fun CustomProviderDialog(backend: OpenCodeChatBackend, initial: OpenCode
     var baseUrl by remember { mutableStateOf(initial.base_url) }
     var apiKey by remember { mutableStateOf("") }
     var timeoutText by remember { mutableStateOf(if (initial.timeout_sec > 0) initial.timeout_sec.toString() else "") }
+    var headersText by remember {
+        mutableStateOf(initial.headers.orEmpty().entries.joinToString("\n") { "${it.key}: ${it.value}" })
+    }
     // the models that will be saved, by id
     val models = remember { mutableStateMapOf<String, OpenCodeCustomModel>().apply { initial.models.forEach { put(it.id, it) } } }
     var fetched by remember { mutableStateOf<List<OpenCodeCustomModel>>(emptyList()) }
@@ -493,11 +571,20 @@ private fun CustomProviderDialog(backend: OpenCodeChatBackend, initial: OpenCode
         }
     }
 
+    fun parseHeaders(raw: String): Map<String, String> = raw.lineSequence()
+        .mapNotNull { line ->
+            val idx = line.indexOf(':')
+            if (idx <= 0) null
+            else line.substring(0, idx).trim().takeIf { it.isNotEmpty() }?.let { k ->
+                k to line.substring(idx + 1).trim()
+            }
+        }.toMap()
+
     fun fetch() {
         fetching = true
         error = null
         scope.launch {
-            backend.client.fetchModels(kind, baseUrl.trim(), apiKey.trim(), initial.id)
+            backend.client.fetchModels(kind, baseUrl.trim(), apiKey.trim(), initial.id, parseHeaders(headersText))
                 .onSuccess { list ->
                     fetched = list.distinctBy { it.id }
                     when {
@@ -540,9 +627,11 @@ private fun CustomProviderDialog(backend: OpenCodeChatBackend, initial: OpenCode
         saving = true
         error = null
         scope.launch {
+            val parsedHeaders = parseHeaders(headersText)
             backend.client.saveCustomProvider(
                 initial.copy(
                     name = name.trim(), kind = kind, base_url = baseUrl.trim(), api_key = apiKey.trim().ifBlank { null },
+                    headers = parsedHeaders.ifEmpty { null },
                     timeout_sec = timeoutSec,
                     models = models.values.sortedBy { it.id.lowercase() }
                 )
@@ -555,7 +644,7 @@ private fun CustomProviderDialog(backend: OpenCodeChatBackend, initial: OpenCode
     val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
     // Retain only in composition. This list can contain keys and private request headers.
     val inputs = listOf(
-        name, kind, baseUrl, apiKey, timeoutText, models.toMap(), newModel
+        name, kind, baseUrl, apiKey, timeoutText, headersText, models.toMap(), newModel
     )
     val baseline = remember { inputs }
     val closeEditor = rememberEditorClose(inputs != baseline, saving, onDismiss, L.settings.agents.discardProvider)
@@ -609,6 +698,14 @@ private fun CustomProviderDialog(backend: OpenCodeChatBackend, initial: OpenCode
                                 label = { Text(L.opencode.settings.requestTimeoutSecondsOptional) },
                                 placeholder = { Text(L.common.default) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                headersText, { headersText = it }, modifier = Modifier.fillMaxWidth(),
+                                label = { Text(L.opencode.mcp.headersOnePerLineNameValue) },
+                                placeholder = { Text("X-Custom-Header: value") },
+                                minLines = 2,
+                                maxLines = 5
                             )
                         }
                     }

@@ -188,7 +188,7 @@ fun ThinkingSelectorBottomSheet(
 
                             Button(
                                 onClick = {
-                                    val tokens = (customTokensText.toIntOrNull() ?: 2048).coerceIn(1, 32768)
+                                    val tokens = (customTokensText.toIntOrNull() ?: 2048).coerceIn(1, 128000)
                                     onPreferenceSelected(ThinkingPreference(level = ThinkingLevel.CUSTOM, customTokens = tokens))
                                     onDismiss()
                                 },

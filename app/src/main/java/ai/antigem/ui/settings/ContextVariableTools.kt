@@ -12,6 +12,7 @@ import ai.antigem.ui.settings.search.searchableSetting
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -72,12 +73,13 @@ internal fun ContextVariableTools(
         ) { Text(labels.previewDraft) }
     }
     if (prefix != null) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             (PromptVariables.builtInNames + config.variables.keys)
                 .filter { it.startsWith(prefix.drop(2)) }.take(3).forEach { name ->
-                    TextButton(onClick = { insert(name) }) {
-                        Text("{{$name}}", fontFamily = FontFamily.Monospace)
-                    }
+                    SuggestionChip(
+                        onClick = { insert(name) },
+                        label = { Text("{{$name}}", fontFamily = FontFamily.Monospace) }
+                    )
                 }
         }
     }
@@ -159,14 +161,21 @@ private fun VariablePicker(
 
 @Composable
 private fun VariableChoice(name: String, example: String, onInsert: (String) -> Unit) {
-    SettingsRule()
-    Column(
-        Modifier.fillMaxWidth().settingsFocusRing().clickable(role = Role.Button) { onInsert(name) }
-            .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .settingsFocusRing()
+            .clickable(role = Role.Button) { onInsert(name) },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     ) {
-        Text("{{$name}}", fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
-        Text(example.trim(), style = MaterialTheme.typography.bodySmall, maxLines = 2,
-            overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("{{$name}}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary)
+            Text(example.trim(), style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -191,38 +200,61 @@ private fun DraftPreview(entry: GlobalContext.Entry, config: PromptVariables.Con
         title = { Text(labels.previewDraft) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (config.enabled) labels.draftHint else labels.disabledHint,
-                    style = MaterialTheme.typography.bodySmall)
-                if (entry.forJarvis) Text(labels.jarvisHint, style = MaterialTheme.typography.bodySmall)
-                if (scripts.isNotEmpty()) Text(labels.scriptHint, style = MaterialTheme.typography.bodySmall)
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (entry.forJarvis) Text(labels.jarvisHint, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (scripts.isNotEmpty()) Text(labels.scriptHint, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 for (script in scripts) {
-                    Text("{{${script.name}}} · ${script.value}", fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall)
-                    TextButton(enabled = running == null, onClick = {
-                        running = script.name
-                        failed = null
-                        scope.launch {
-                            val result = PromptVariables.previewScript(script.value)
-                            if (result == null) {
-                                failed = script.name
-                                outputs = outputs - script.name
-                            } else outputs = outputs + (script.name to result)
-                            running = null
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("{{${script.name}}} · ${script.value}", fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(enabled = running == null, onClick = {
+                                running = script.name
+                                failed = null
+                                scope.launch {
+                                    val result = PromptVariables.previewScript(script.value)
+                                    if (result == null) {
+                                        failed = script.name
+                                        outputs = outputs - script.name
+                                    } else outputs = outputs + (script.name to result)
+                                    running = null
+                                }
+                            }) {
+                                if (running == script.name) {
+                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(labels.runPreview)
+                            }
+                            if (failed == script.name) Text(labels.previewFailed, color = MaterialTheme.colorScheme.error)
                         }
-                    }) {
-                        if (running == script.name) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(labels.runPreview)
                     }
-                    if (failed == script.name) Text(labels.previewFailed, color = MaterialTheme.colorScheme.error)
                 }
                 preview?.let { result ->
                     if (result.incomplete) Text(L.chat.screen.contextVariablesIncomplete,
                         color = MaterialTheme.colorScheme.error)
-                    SelectionContainer { Text(result.values.single(), fontFamily = FontFamily.Monospace) }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                result.values.single(),
+                                modifier = Modifier.padding(12.dp),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                 }
             }
         },

@@ -127,7 +127,7 @@ internal val PackageSaver = androidx.compose.runtime.saveable.listSaver<Set<Chro
     restore = { names -> ChrootPackageBundle.entries.filter { it.name in names }.toSet() }
 )
 
-private enum class SourceChoice { PREBUILT, OFFICIAL_2404, OFFICIAL_2604, OFFICIAL_2204, URL, FILE }
+private enum class SourceChoice { DEBIAN, PREBUILT, OFFICIAL_2404, OFFICIAL_2604, OFFICIAL_2204, URL, FILE }
 private enum class LocationChoice { DEFAULT, APP, CUSTOM }
 
 @Composable
@@ -150,7 +150,7 @@ fun ChrootSetupScreen(
     var checking by remember { mutableStateOf(false) }
     var prebuiltAvailable by remember { mutableStateOf<Boolean?>(null) }
 
-    var source by rememberSaveable { mutableStateOf(if (restore) SourceChoice.FILE else SourceChoice.OFFICIAL_2404) }
+    var source by rememberSaveable { mutableStateOf(if (restore) SourceChoice.FILE else SourceChoice.DEBIAN) }
     val memory = androidx.lifecycle.viewmodel.compose.viewModel<UbuntuSetupMemory>()
     val formId = rememberSaveable { java.util.UUID.randomUUID().toString() }
     val form = remember(formId) { memory.forms.getOrPut(formId) { UbuntuSetupFields() } }
@@ -160,11 +160,11 @@ fun ChrootSetupScreen(
     var fileName by rememberSaveable { mutableStateOf("") }
 
     var location by rememberSaveable { mutableStateOf(LocationChoice.DEFAULT) }
-    var name by rememberSaveable { mutableStateOf(if (restore) "ubuntu-restored" else "ubuntu-24.04") }
+    var name by rememberSaveable { mutableStateOf(if (restore) "debian-restored" else "debian") }
     var nameEdited by rememberSaveable { mutableStateOf(restore) }
-    var customPath by rememberSaveable { mutableStateOf("${ChrootManager.BASE_DIR}/ubuntu") }
+    var customPath by rememberSaveable { mutableStateOf("${ChrootManager.BASE_DIR}/debian") }
 
-    var user by rememberSaveable { mutableStateOf("ubuntu") }
+    var user by rememberSaveable { mutableStateOf("debian") }
     var password by form.password
     var showPassword by remember { mutableStateOf(false) }
     var sudoNoPassword by rememberSaveable { mutableStateOf(true) }
@@ -381,6 +381,13 @@ fun ChrootSetupScreen(
                 ChrootSection(L.settings.chrootSetup.source, L.settings.chrootSetup.whereTheUbuntuRootfsComesFrom, Icons.Outlined.Cloud) {
                     if (!restore) {
                     ChrootRadioRow(
+                        L.settings.chrootSetup.officialDebian,
+                        L.settings.chrootSetup.officialDebianDesc,
+                        source == SourceChoice.DEBIAN,
+                        tag = L.settings.connections.recommended,
+                        tagColor = AppColors.success
+                    ) { source = SourceChoice.DEBIAN }
+                    ChrootRadioRow(
                         L.settings.chrootSetup.antigemUbuntuPrebuilt,
                         L.settings.chrootSetup.ubuntu2404WithSudoGit,
                         selected = source == SourceChoice.PREBUILT,
@@ -550,6 +557,7 @@ fun ChrootSetupScreen(
                 else -> {
                     val extra = extraPackages.split(Regex("[\\s,]+")).filter { it.isNotBlank() }
                     val src: ChrootSource? = when (source) {
+                        SourceChoice.DEBIAN -> ChrootSource.Debian
                         SourceChoice.PREBUILT -> ChrootSource.Prebuilt
                         SourceChoice.OFFICIAL_2404 -> ChrootSource.Official(UbuntuRelease.NOBLE)
                         SourceChoice.OFFICIAL_2604 -> ChrootSource.Official(UbuntuRelease.RESOLUTE)

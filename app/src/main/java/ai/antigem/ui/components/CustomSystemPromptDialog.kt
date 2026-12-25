@@ -61,7 +61,9 @@ fun CustomSystemPromptDialog(
                         }
                     }
                 }
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.w("CustomSystemPromptDialog", "Failed fetching active system prompt", e)
+            }
         }
     }
 

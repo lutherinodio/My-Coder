@@ -79,7 +79,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         onHubOnline = { loadMcpServers() },
         // long tool outputs as previews (read whole when a card is opened), as for the other agents below
         toolPreviews = true
-    )
+    ).apply {
+        thinkingPreferenceProvider = { _thinkingPreference.value }
+    }
     private val mcpManager = ai.antigem.data.agent.agy.AgyMcpManager(viewModelScope, agyBackend.agyHubClient, application)
     private val pluginsManager = ai.antigem.data.agent.agy.AgyPluginsManager(viewModelScope, agyBackend.agyHubClient, store, mcpManager)
     private val securityManager = ai.antigem.data.agent.agy.AgySecuritySettingsManager(viewModelScope, agyBackend.agyHubClient, authPrefs, store)
@@ -1659,8 +1661,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private val _thinkingPreference = MutableStateFlow(ai.antigem.domain.model.ThinkingPreference())
+    private val thinkingPrefs = application.getSharedPreferences("thinking_prefs", android.content.Context.MODE_PRIVATE)
+    private val _thinkingPreference = MutableStateFlow(loadThinkingPreference())
     val thinkingPreference: StateFlow<ai.antigem.domain.model.ThinkingPreference> = _thinkingPreference.asStateFlow()
+
+    private fun loadThinkingPreference(): ai.antigem.domain.model.ThinkingPreference {
+        val levelName = thinkingPrefs.getString("level", null)
+        val level = ai.antigem.domain.model.ThinkingLevel.entries.firstOrNull { it.name == levelName }
+            ?: ai.antigem.domain.model.ThinkingLevel.MEDIUM
+        val customTokens = thinkingPrefs.getInt("custom_tokens", 4096).coerceIn(1, 128000)
+        return ai.antigem.domain.model.ThinkingPreference(level = level, customTokens = customTokens)
+    }
 
     private val _userEmail = store.userEmail
     val userEmail: StateFlow<String?> = _userEmail.asStateFlow()
@@ -2050,9 +2061,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateCustomSystemPrompt(prompt: String?) {
         val conv = _currentConversation.value ?: return
-        val updated = conv.copy(customSystemPrompt = if (prompt.isNullOrBlank()) null else prompt.trim())
+        val normalized = if (prompt.isNullOrBlank()) null else prompt.trim()
+        val updated = conv.copy(customSystemPrompt = normalized)
         _currentConversation.value = updated
         _conversations.value = _conversations.value.map { if (it.id == updated.id) updated else it }
+        if (conv.agent == AgentKind.OPENCODE) {
+            viewModelScope.launch {
+                openCodeBackend.client.setSystemPrompt(normalized.orEmpty())
+            }
+        }
     }
 
     val chatFontScale = authPrefs.chatFontScale
@@ -2364,6 +2381,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThinkingPreference(pref: ai.antigem.domain.model.ThinkingPreference) {
         _thinkingPreference.value = pref
+        thinkingPrefs.edit()
+            .putString("level", pref.level.name)
+            .putInt("custom_tokens", pref.customTokens)
+            .apply()
     }
 
 

@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -12,6 +14,21 @@ import (
 	"gemini-server/pkg/git"
 	"gemini-server/pkg/models"
 )
+
+func decodeGitActionReq(w http.ResponseWriter, r *http.Request) (models.GitActionReq, bool) {
+	var req models.GitActionReq
+	if r.Body == nil {
+		return req, true
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeJSON(w, http.StatusBadRequest, models.GitActionResult{
+			Success: false,
+			Error:   "invalid JSON request body: " + err.Error(),
+		})
+		return req, false
+	}
+	return req, true
+}
 
 func (h *Handler) resolveProjectDir(r *http.Request) string {
 	project := r.URL.Query().Get("project")
@@ -71,8 +88,10 @@ func (h *Handler) GitInitHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.InitRepo(projectDir); err != nil {
@@ -186,8 +205,10 @@ func (h *Handler) GitStageHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.Stage(projectDir, req.Paths); err != nil {
@@ -206,8 +227,10 @@ func (h *Handler) GitUnstageHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.Unstage(projectDir, req.Paths); err != nil {
@@ -226,8 +249,10 @@ func (h *Handler) GitDiscardHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.Discard(projectDir, req.Paths); err != nil {
@@ -284,8 +309,10 @@ func (h *Handler) GitPushHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	out, err := git.PushWithOutput(projectDir)
@@ -315,8 +342,10 @@ func (h *Handler) GitPullHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	out, err := git.PullWithOutput(projectDir)
@@ -343,8 +372,10 @@ func (h *Handler) GitStashHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.Stash(projectDir, req.Message); err != nil {
@@ -363,8 +394,10 @@ func (h *Handler) GitStashPopHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	var req models.GitActionReq
-	_ = json.NewDecoder(r.Body).Decode(&req)
+	req, ok := decodeGitActionReq(w, r)
+	if !ok {
+		return
+	}
 	projectDir := h.resolvePostProjectDir(req.Project)
 
 	if err := git.StashPop(projectDir); err != nil {

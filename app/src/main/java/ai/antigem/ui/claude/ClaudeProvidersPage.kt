@@ -145,6 +145,10 @@ private val PRESETS get() = listOf(
             models = listOf(ClaudeProviderModel("glm-4.6", "GLM 4.6", context_length = 200_000))
         )
     ),
+    Preset(
+        "LiteLLM", L.claude.providers.litellmPresetNote,
+        ClaudeProvider(name = "LiteLLM", base_url = "http://127.0.0.1:4000", models_url = "http://127.0.0.1:4000/v1/models")
+    ),
     Preset(L.claude.providers.custom, L.claude.providers.anyEndpointThatSpeaksTheAnthropic, ClaudeProvider())
 )
 

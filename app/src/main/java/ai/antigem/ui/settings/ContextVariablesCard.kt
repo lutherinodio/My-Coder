@@ -12,10 +12,11 @@ import ai.antigem.ui.settings.search.searchableSetting
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,13 +51,32 @@ internal fun ContextVariablesCard() {
             SettingsSection.GLOBAL_CONTEXT, L.settings.contextVariables.builtIn,
             hint = L.settings.contextVariables.builtInHint, keywords = "sent_date sent_time timezone lang"
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(L.settings.contextVariables.builtIn, style = MaterialTheme.typography.titleSmall)
-                SelectionContainer {
-                    Text(
-                        PromptVariables.builtInNames.joinToString("  ") { "{{$it}}" },
-                        fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall
-                    )
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (name in PromptVariables.builtInNames) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                        ) {
+                            SelectionContainer {
+                                Text(
+                                    "{{$name}}",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                    }
                 }
                 Text(L.settings.contextVariables.builtInHint, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -72,14 +92,43 @@ internal fun ContextVariablesCard() {
             SettingsRule()
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = variable }
-                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("{{${variable.name}}}", Modifier.weight(1f), fontFamily = FontFamily.Monospace,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (variable.script) L.settings.contextVariables.script else L.settings.contextVariables.text,
-                    modifier = Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "{{${variable.name}}}",
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        variable.value,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                ) {
+                    Text(
+                        if (variable.script) L.settings.contextVariables.script else L.settings.contextVariables.text,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         SettingsRule()
@@ -155,18 +204,34 @@ internal fun VariableEditor(
                     },
                     singleLine = true
                 )
-                if (nameAvailable) SelectionContainer { Text("{{$name}}", fontFamily = FontFamily.Monospace) }
-                Column(Modifier.selectableGroup()) {
+                if (nameAvailable) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                "{{$name}}",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(L.settings.contextVariables.source, style = MaterialTheme.typography.titleSmall)
-                    for (useScript in listOf(false, true)) {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(script == useScript, enabled = !previewing, role = Role.RadioButton) { script = useScript },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            RadioButton(selected = script == useScript, onClick = null, enabled = !previewing)
-                            Text(if (useScript) L.settings.contextVariables.script else L.settings.contextVariables.text)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (useScript in listOf(false, true)) {
+                            FilterChip(
+                                selected = script == useScript,
+                                onClick = { if (!previewing) script = useScript },
+                                enabled = !previewing,
+                                label = {
+                                    Text(if (useScript) L.settings.contextVariables.script else L.settings.contextVariables.text)
+                                }
+                            )
                         }
                     }
                 }
@@ -206,7 +271,22 @@ internal fun VariableEditor(
                     if (previewFailed) Text(L.settings.contextVariables.previewFailed, color = MaterialTheme.colorScheme.error)
                     preview?.let { result ->
                         Text(L.settings.alpha.preview, style = MaterialTheme.typography.titleSmall)
-                        SelectionContainer { Text(result, fontFamily = FontFamily.Monospace, maxLines = 6, overflow = TextOverflow.Ellipsis) }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        ) {
+                            SelectionContainer {
+                                Text(
+                                    result,
+                                    modifier = Modifier.padding(10.dp),
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 6,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 } else {
                     OutlinedTextField(

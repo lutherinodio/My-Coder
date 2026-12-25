@@ -1223,13 +1223,14 @@ abstract class TrajectoryProcessor(
                     }
                 }
                 is TurnBlock.Tool -> {
-                    if (toolCalls.none { it.stepIndex == block.stepIndex }) {
+                    if (toolCalls.none { it.id == block.toolCall.id || it.stepIndex == block.stepIndex }) {
                         toolCalls.add(block.toolCall)
                         contentParts.add("<!-- tool_call:${block.toolCall.id} -->")
                     }
                 }
                 is TurnBlock.Permission -> {
-                    if (toolCalls.none { it.stepIndex == block.stepIndex }) {
+                    val permId = block.stepIndex.toString()
+                    if (toolCalls.none { it.id == permId || it.stepIndex == block.stepIndex }) {
                         val permCmd = block.interaction.permission?.resource?.target?.takeIf { it.isNotBlank() }
                             ?: block.interaction.permission?.actionDescription?.takeIf { it.isNotBlank() }
                             ?: L.chat.trajectoryEngine.permissionRequired

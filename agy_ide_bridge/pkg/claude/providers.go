@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -268,7 +269,9 @@ func (m *Manager) rememberSessionModel(id, model string) {
 	default:
 		return
 	}
-	_ = m.saveProvidersLocked(f)
+	if err := m.saveProvidersLocked(f); err != nil {
+		log.Printf("[ClaudeProviders] Failed saving session model for %s: %v", id, err)
+	}
 }
 
 // copySessionModel gives a forked chat the provider of its source.

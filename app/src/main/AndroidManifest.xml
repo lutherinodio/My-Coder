@@ -309,6 +309,17 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="ai.antigem.app.TermuxUrlOpenActivity"
+            android:exported="true"
+            android:permission="${applicationId}.permission.RUN_COMMAND"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="${applicationId}.app.TermuxUrlOpenActivity" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Termux System Receiver (termux-setup-storage, reload_style) -->
         <receiver
             android:name="ai.antigem.app.TermuxSystemReceiver"

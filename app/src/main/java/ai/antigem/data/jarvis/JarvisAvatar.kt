@@ -235,11 +235,13 @@ object JarvisAvatar {
                     val round = renderCentered(src)
                     if (save(slot, src, round)) saved++
                     round.recycle()
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    android.util.Log.w("JarvisAvatar", "Failed importing avatar slot ${slot.key} from $uri", t)
                 }
                 src.recycle()
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            android.util.Log.w("JarvisAvatar", "Failed scanning avatar folder $treeUri", t)
         }
         saved
     }
