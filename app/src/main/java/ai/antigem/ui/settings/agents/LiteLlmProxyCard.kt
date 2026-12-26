@@ -430,6 +430,7 @@ internal fun LiteLlmProxyCard(
                                 apiKey = apiKey.trim().ifBlank { null },
                                 timeoutSec = timeoutSec,
                                 lmmAware = lmmAware,
+                                maxContextTokens = parsedMaxCtx.toLong(),
                                 targets = selectedTargets
                             )
                             val detected = detectLiteLlmAgents(vm)
@@ -608,6 +609,7 @@ private suspend fun applyLiteLlmProxy(
     apiKey: String?,
     timeoutSec: Int,
     lmmAware: Boolean,
+    maxContextTokens: Long,
     targets: Set<AgentKind>
 ): SyncSummary {
     val v1Url = "$rootUrl/v1"
@@ -670,9 +672,24 @@ private suspend fun applyLiteLlmProxy(
         val existing = vm.openCodeBackend.client.customProviders().getOrNull()
             ?.firstOrNull { it.name.equals(PROVIDER_NAME, ignoreCase = true) || it.base_url.trimEnd('/') == v1Url }
         val models = if (discovered.isNotEmpty()) {
-            discovered.map { OpenCodeCustomModel(id = it.id, images = lmmAware && it.isLmm) }
+            discovered.map {
+                val isReasoning = LiteLlmSettings.isLikelyReasoning(it.id)
+                OpenCodeCustomModel(
+                    id = it.id,
+                    context_length = maxContextTokens,
+                    reasoning = isReasoning,
+                    efforts = if (isReasoning) listOf("low", "medium", "high") else emptyList(),
+                    images = lmmAware && it.isLmm
+                )
+            }
         } else {
-            existing?.models.orEmpty()
+            existing?.models.orEmpty().map { m ->
+                m.copy(context_length = m.context_length ?: maxContextTokens)
+            }
+        }
+        val mergedHeaders = existing?.headers.orEmpty().toMutableMap()
+        if (maxContextTokens > 200_000L && !mergedHeaders.containsKey("anthropic-beta")) {
+            mergedHeaders["anthropic-beta"] = "context-1m-2025-08-07"
         }
         val provider = (existing ?: OpenCodeCustomProvider()).copy(
             name = PROVIDER_NAME,
@@ -680,6 +697,7 @@ private suspend fun applyLiteLlmProxy(
             base_url = v1Url,
             api_key = apiKey,
             timeout_sec = timeoutSec,
+            headers = mergedHeaders,
             models = models
         )
         vm.openCodeBackend.client.saveCustomProvider(provider)

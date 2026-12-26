@@ -45,7 +45,8 @@ data class LiteLlmSettings(
             )
         }
         append(
-            "Cross-check & rigor: Verify claims across multiple angles and explicit evidence before asserting, never fabricate APIs or facts, and flag uncertainty or edge cases upfront. " +
+            "Cross-check & X/Y analysis: Verify claims across multiple angles and explicit evidence before asserting, never fabricate APIs or facts, and flag uncertainty or edge cases upfront. " +
+                "Compare options along X vs Y axes (e.g., trade-offs, latency vs accuracy, risk vs reward, live X/social signals vs primary docs/sources when tools are available) instead of giving one-sided answers. " +
                 "Cross-cultural awareness: Reason with awareness of diverse cultural norms, languages, and regional/legal contexts rather than assuming a single-culture default. "
         )
         if (customThinking) {
@@ -71,9 +72,20 @@ data class LiteLlmSettings(
             "gemini-", "pixtral", "llava", "qwen2-vl", "qwen2.5-vl", "qwen3-vl", "internvl", "minicpm-v"
         )
 
+        private val REASONING_HINTS = listOf(
+            "reasoner", "thinking", "r1", "o1", "o3", "o4", "qwq", "qwen3",
+            "claude-3.7", "claude-4", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4",
+            "gemini-2.5", "gemini-3", "gpt-5", "nemotron", "glm-4", "kimi", "minimax"
+        )
+
         fun isLikelyLmm(modelId: String): Boolean {
             val lower = modelId.lowercase()
             return LMM_HINTS.any { it in lower }
+        }
+
+        fun isLikelyReasoning(modelId: String): Boolean {
+            val lower = modelId.lowercase()
+            return REASONING_HINTS.any { it in lower }
         }
     }
 }
