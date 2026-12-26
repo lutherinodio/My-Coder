@@ -298,44 +298,6 @@ fun MessageBubble(
                     }
                     if (isInFeedSelection()) body() else SelectionContainer { body() }
 
-                    val (reactEmojis, reactGifs) = remember(message.content) {
-                        ai.antigem.data.agent.PromptText.extractReactions(message.content)
-                    }
-                    if (reactEmojis.isNotEmpty() || reactGifs.isNotEmpty()) {
-                        Column(
-                            modifier = Modifier.padding(top = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (reactEmojis.isNotEmpty()) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    reactEmojis.forEach { emoji ->
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                                        ) {
-                                            Text(
-                                                text = emoji,
-                                                fontSize = 15.sp,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            reactGifs.take(2).forEach { gifUrl ->
-                                AsyncImage(
-                                    model = gifUrl,
-                                    contentDescription = "Reaction GIF",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .widthIn(max = 220.dp)
-                                        .heightIn(max = 160.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
-                            }
-                        }
-                    }
-
                 } else if (message.isStreaming && !hasActiveRunningTool && message.content.isEmpty() && message.thoughtText.isNullOrEmpty() && message.toolCalls.isEmpty()) {
                     ModelTypingIndicator(modelId = modelId)
                 }

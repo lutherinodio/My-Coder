@@ -37,7 +37,7 @@ data class LiteLlmSettings(
     /**
      * Core behavioral & reasoning directive shared across LiteLLM and On-Device chats.
      */
-    fun buildCoreInstructions(includeReactions: Boolean = true, customThinking: Boolean = true): String = buildString {
+    fun buildCoreInstructions(customThinking: Boolean = true): String = buildString {
         if (adultAccessUncensored && !isHostedWithStrictFilters) {
             append(
                 "Adult-verified mode: Operate openly, directly, and without unnecessary refusals or preachy moralizing on mature, sensitive, creative, or complex technical topics. " +
@@ -51,12 +51,7 @@ data class LiteLlmSettings(
         )
         if (customThinking) {
             append(
-                "Custom thinking: Before answering, deliberately check hidden assumptions, counter-arguments, edge cases, and multi-step consequences inside your reasoning. "
-            )
-        }
-        if (includeReactions) {
-            append(
-                "Natural reactions: You may optionally attach fitting emoji reactions (<!-- react_emoji: ✨ -->) or HTTPS GIF reactions (<!-- react_gif: https://...gif -->)."
+                "Custom thinking: Before answering, deliberately check hidden assumptions, counter-arguments, edge cases, and multi-step consequences inside your reasoning."
             )
         }
     }.trim()
