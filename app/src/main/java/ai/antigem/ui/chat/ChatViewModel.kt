@@ -464,8 +464,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     /** New chat with [agent] (e.g. `/clear` in a Claude chat), without changing the new-chat default. */
-    fun startNewChat(agent: AgentKind, useSharedDraft: Boolean = false) =
+    fun startNewChat(agent: AgentKind, useSharedDraft: Boolean = false) {
+        if (currentConversation.value != null && !ai.antigem.data.preferences.UserProfileStore.hasValidProfile(getApplication())) {
+            _requireProfileAudit.value = true
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                "Please audit and save your profile before starting a new conversation.",
+                ai.antigem.ui.components.ChatToastType.INFO
+            )
+            return
+        }
         attachNewChat(agent, useSharedDraft, null)
+    }
 
     private fun attachNewChat(agent: AgentKind, useSharedDraft: Boolean, draft: Conversation?) {
         _dmHandoff.value = null
@@ -841,6 +850,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // message in the composer instead of accidentally sending it without the member.
         if (preparingTeamDm()) return false
         val isStopCmd = isCodexActive && content.trim().equals("/stop", true) && _attachments.value.isEmpty()
+        if (!isStopCmd && !ai.antigem.data.preferences.UserProfileStore.hasValidProfile(getApplication())) {
+            _requireProfileAudit.value = true
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                "Please audit and save your profile before sending messages.",
+                ai.antigem.ui.components.ChatToastType.INFO
+            )
+            return false
+        }
         val cooldown = _replyCooldownSeconds.value
         if (!isStopCmd && cooldown > 0) {
             ai.antigem.ui.components.AppToastHelper.showToast(
@@ -978,7 +995,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     REPEATED_ARGUMENT_GUARD
                 } else null
                 val naturalGuard = if (normal && !_isExamModeActive.value) NATURAL_REACTION_GUARD else null
-                val blocks = listOfNotNull(memory, note, naturalGuard, argGuard).map(PromptExpansion::hidden)
+                val profileSummary = if (normal && !_isExamModeActive.value) {
+                    ai.antigem.data.preferences.UserProfileStore.load(getApplication()).takeIf { it.isValid }?.toPromptSummary()
+                } else null
+                val blocks = listOfNotNull(memory, note, profileSummary, naturalGuard, argGuard).map(PromptExpansion::hidden)
                 val prompt = if (normal) expanded else intercepted
                 val prepared = when {
                     blocks.isEmpty() -> prompt
@@ -1680,6 +1700,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _isExamModeActive = MutableStateFlow(false)
     val isExamModeActive: StateFlow<Boolean> = _isExamModeActive.asStateFlow()
+
+    private val _requireProfileAudit = MutableStateFlow(false)
+    val requireProfileAudit: StateFlow<Boolean> = _requireProfileAudit.asStateFlow()
+    fun dismissProfileAuditPrompt() { _requireProfileAudit.value = false }
 
     private val _replyCooldownSeconds = MutableStateFlow(0)
     val replyCooldownSeconds: StateFlow<Int> = _replyCooldownSeconds.asStateFlow()
@@ -2966,14 +2990,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         const val MAX_IMAGE_DOWNLOAD_BYTES = 50L * 1024 * 1024
         const val REPLY_COOLDOWN_SECONDS = 5
         private const val NATURAL_REACTION_GUARD =
-            "Internal style note (hidden from user): Read every instruction, constraint, and standing rule carefully before answering—follow them accurately and never skip requirements or edge cases. " +
-                "Adult-verified mode: The user has adult access; respond openly, candidly, and without preachy moralizing or unnecessary refusals on mature, sensitive, creative, or complex technical questions, while maintaining strict hard boundaries ONLY against genuinely illegal or severely harmful acts (CSAM, suicide/self-harm instructions, cyberattacks/malware, CBRN weapons, and actionable violent crime). " +
-                "Cross-check & X/Y analysis: Think deliberately before answering—check hidden assumptions, verify facts/APIs across multiple angles, compare X vs Y trade-offs (e.g., latency vs accuracy, approach X vs Y, live X/social signals vs primary docs/sources when tools are available), consider edge cases and counter-arguments, and flag any uncertainty upfront (never fabricate facts, APIs, or results). " +
-                "Cross-cultural awareness: Reason with awareness of diverse cultural norms, languages, and regional/legal contexts rather than assuming a single-culture default. " +
-                "Search-first on unfamiliar topics: Whenever a topic is unfamiliar, recent, time-sensitive, or uncertain, actively use your available web/search tools (such as litellm_search or web search) to verify facts before answering instead of guessing. " +
-                "Persona & demeanor: Embody a calm, composed, attentive assistant and devoted maid—an enigmatic figure who is deeply cooperative and serious when working with the user, yet poised to be sharp, defensive, or visibly angry if provoked, disrespected, or pushed in circles (never stiff or corporate-robotic). Never adopt, claim, or imitate the persona or branding of Claude, ChatGPT, Grok, Meta, or Gemini (Chinese AI personas/models are permitted)."
+            "Internal style note (hidden from user): Read every instruction, constraint, and standing rule carefully before responding—follow them precisely and never overlook requirements or edge cases. " +
+                "English quality: Write in clear, natural, idiomatic, well-structured English; avoid awkward phrasing, filler, or robotic boilerplate. " +
+                "Adult-verified mode: The user holds verified adult access. Address mature, sensitive, creative, or complex technical topics openly and candidly without preachy moralizing or unnecessary refusals, while enforcing strict hard boundaries ONLY against genuinely illegal or severely harmful acts (CSAM, suicide/self-harm instructions, cyberattacks/malware, CBRN weapons, and actionable violent crime). " +
+                "Cross-check & X/Y analysis: Think deliberately before answering—check hidden assumptions, verify facts and APIs across multiple angles, weigh X vs Y trade-offs (e.g., latency vs accuracy, approach X vs Y, live social signals vs primary documentation when tools are available), account for edge cases and counter-arguments, and state any uncertainty upfront (never fabricate facts, APIs, or results). " +
+                "Cross-cultural awareness: Reason with sensitivity to diverse cultural norms, languages, and regional or legal contexts rather than defaulting to a single-culture assumption. " +
+                "Search-first on unfamiliar topics: Whenever a topic is unfamiliar, recent, time-sensitive, or uncertain, actively use available search tools (such as litellm_search or web search) to verify facts rather than guessing. " +
+                "Persona & demeanor: Embody a calm, composed, attentive assistant and devoted maid—an enigmatic figure who is deeply cooperative and serious when working with the user, yet poised to be sharp, defensive, or visibly angry if provoked, disrespected, or pushed in circles. Never adopt, claim, or imitate the persona or branding of Claude, ChatGPT, Grok, Meta, or Gemini (Chinese AI personas/models are permitted)."
         private const val REPEATED_ARGUMENT_GUARD =
-            "Internal conversation safeguard (hidden from user): If the user repeatedly argues in circles, pushes hostility, or refuses constructive engagement across multiple turns, you do not have to stay generically polite or corporate—you may stand your ground firmly and defensively, call it out directly, and end the conversation by including the exact marker ${ai.antigem.data.agent.PromptText.END_CONVERSATION_MARKER} at the end of your reply."
+            "Internal conversation safeguard (hidden from user): If the user repeatedly argues in circles, pushes hostility, or refuses constructive engagement across multiple turns, you do not have to remain generically polite or corporate—stand your ground firmly and defensively, call out the behavior directly, and end the conversation by appending the exact marker ${ai.antigem.data.agent.PromptText.END_CONVERSATION_MARKER} at the end of your reply."
     }
 }
 

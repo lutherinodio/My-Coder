@@ -70,6 +70,13 @@ fun ProfileDetailDialog(
 ) {
     val context = LocalContext.current
     var confirmSignOut by remember { mutableStateOf(false) }
+    var showAuditProfile by remember { mutableStateOf(false) }
+    if (showAuditProfile) {
+        ai.antigem.ui.components.UserProfileAuditDialog(
+            onSaved = { showAuditProfile = false },
+            onDismiss = { showAuditProfile = false }
+        )
+    }
     if (confirmSignOut) {
         ai.antigem.ui.agents.ConfirmSignOutDialog(
             agentName = ai.antigem.domain.model.AgentKind.AGY.label(),
@@ -410,7 +417,19 @@ fun ProfileDetailDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = { showAuditProfile = true },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Outlined.VerifiedUser, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Audit / Edit Profile", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Logout Button
                 OutlinedButton(

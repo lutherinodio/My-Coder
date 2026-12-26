@@ -196,7 +196,60 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
         SettingsRowGroup(listOf(SettingsRowItem(Icons.Outlined.PhonelinkSetup, MaterialTheme.colorScheme.primary,
             SettingsSection.ADB_CONNECT.title, onClick = onOpenAdbConnect)))
 
-        // 4. Virtual screen (Android 11+): apps the AI opens run on a hidden second screen
+        // 4. Live precision & diagnostics when service is running
+        if (running) {
+            var diagText by remember { mutableStateOf<String?>(null) }
+            var testingDiag by remember { mutableStateOf(false) }
+            val svc = ai.antigem.data.automation.AutomationAccessibilityService.instance
+            SettingsCardRow {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Live Precision & Diagnostics", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                    Mono("Foreground: ${svc?.foregroundPackage ?: "unknown"} / ${svc?.foregroundClass ?: "-"}")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = !testingDiag,
+                            onClick = {
+                                testingDiag = true
+                                scope.launch {
+                                    val t0 = System.currentTimeMillis()
+                                    val rootNode = svc?.rootInActiveWindow
+                                    val windowCount = svc?.windows?.size ?: 0
+                                    val childCount = rootNode?.childCount ?: 0
+                                    val dt = System.currentTimeMillis() - t0
+                                    diagText = "UI tree: $windowCount windows · $childCount root children (${dt}ms)"
+                                    testingDiag = false
+                                }
+                            }
+                        ) { Text("Inspect UI Tree") }
+                        if (screenshots && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                            OutlinedButton(
+                                enabled = !testingDiag,
+                                onClick = {
+                                    testingDiag = true
+                                    scope.launch {
+                                        val t0 = System.currentTimeMillis()
+                                        val res = svc?.screenshot()
+                                        val dt = System.currentTimeMillis() - t0
+                                        diagText = res?.fold(
+                                            onSuccess = { bmp ->
+                                                val info = "Screenshot OK: ${bmp.width}x${bmp.height} (${dt}ms)"
+                                                bmp.recycle()
+                                                info
+                                            },
+                                            onFailure = { err -> "Screenshot failed: ${err.message}" }
+                                        ) ?: "Accessibility service unavailable"
+                                        testingDiag = false
+                                    }
+                                }
+                            ) { Text("Test Screenshot") }
+                        }
+                    }
+                    diagText?.let { Mono(it) }
+                }
+            }
+        }
+
+        // 5. Virtual screen (Android 11+): apps the AI opens run on a hidden second screen
         ai.antigem.ui.settings.search.searchDependency(!ai.antigem.data.vscreen.VScreen.isSupported(),
             "settings.androidAutomation.screenshots", L.settings.androidAutomation.screenshots) { it.startsWith("vscreen.settingsCard.") }
         if (ai.antigem.data.vscreen.VScreen.isSupported()) ai.antigem.ui.vscreen.VScreenSettingsCard(cardBg, cardBorder, accessReady)

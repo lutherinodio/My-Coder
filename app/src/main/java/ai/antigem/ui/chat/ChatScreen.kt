@@ -3796,6 +3796,14 @@ fun ChatScreen(
         )
     }
 
+    val requireProfileAudit by viewModel.requireProfileAudit.collectAsState()
+    if (requireProfileAudit) {
+        ai.antigem.ui.components.UserProfileAuditDialog(
+            onSaved = { viewModel.dismissProfileAuditPrompt() },
+            onDismiss = { viewModel.dismissProfileAuditPrompt() }
+        )
+    }
+
     // Confirmation Dialog for Edit / Retry when deleting subsequent output
     pendingMessageAction?.let { action ->
         AlertDialog(
