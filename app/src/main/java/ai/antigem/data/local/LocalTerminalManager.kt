@@ -274,11 +274,15 @@ class LocalPtySession(
                 envMap["TERM"] = "xterm-256color"
                 envMap["COLORTERM"] = "truecolor"
                 if (envMap["LS_COLORS"].isNullOrEmpty()) envMap["LS_COLORS"] = TERMINAL_LS_COLORS
-                envMap["TERMUX_VERSION"] = "0.118.0"
+                envMap["TERMUX_VERSION"] = "0.118.1"
                 envMap["TERMUX_MAIN_PACKAGE_NAME"] = context.packageName
                 envMap["TERMUX_APK_RELEASE"] = "GITHUB"
                 envMap["TERMUX_APP_PID"] = "${android.os.Process.myPid()}"
-                envMap["TERMUX__USER_ID"] = "0"
+                envMap["TERMUX__USER_ID"] = "${android.os.Process.myUid() / 100000}"
+                envMap["TERMUX_APP__PACKAGE_NAME"] = context.packageName
+                envMap["TERMUX_APP__PID"] = "${android.os.Process.myPid()}"
+                envMap["TERMUX_APP__DATA_DIR"] = context.applicationInfo.dataDir
+                envMap["TERMUX_APP__FILES_DIR"] = context.filesDir.absolutePath
                 envMap["SHELL"] = shellBinary
                 envMap["ANDROID_DATA"] = "/data"
                 envMap["ANDROID_ROOT"] = "/system"

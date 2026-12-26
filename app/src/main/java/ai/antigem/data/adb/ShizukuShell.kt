@@ -67,7 +67,7 @@ object ShizukuShell {
     private lateinit var appContext: Context
     private val bindLock = Mutex()
     @Volatile private var service: IBinder? = null
-    private var connection: ServiceConnection? = null
+    @Volatile private var connection: ServiceConnection? = null
 
     fun init(context: Context) {
         if (::appContext.isInitialized) return
@@ -77,6 +77,9 @@ object ShizukuShell {
             Shizuku.addBinderReceivedListenerSticky { refresh() }
             Shizuku.addBinderDeadListener {
                 service = null
+                connection = null
+                vscreenService = null
+                vscreenConnection = null
                 refresh()
             }
             Shizuku.addRequestPermissionResultListener { requestCode, result ->
@@ -196,10 +199,12 @@ object ShizukuShell {
     private suspend fun bindUserService(
         args: Shizuku.UserServiceArgs,
         what: String,
-        onConnection: (ServiceConnection) -> Unit,
+        onConnection: (ServiceConnection?) -> Unit,
         onService: (IBinder?) -> Unit
     ): IBinder {
         notReadyMessage()?.let { throw IllegalStateException(it) }
+        var registeredConn: ServiceConnection? = null
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val binder = withTimeoutOrNull(20_000) {
             suspendCancellableCoroutine<IBinder> { cont ->
                 val conn = object : ServiceConnection {
@@ -212,22 +217,36 @@ object ShizukuShell {
                         onService(null)
                     }
                 }
+                registeredConn = conn
                 onConnection(conn)
+                cont.invokeOnCancellation {
+                    onService(null)
+                    onConnection(null)
+                    mainHandler.post { runCatching { Shizuku.unbindUserService(args, conn, true) } }
+                }
                 // Shizuku delivers the connection on the main thread; binding from it too keeps the order simple
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                mainHandler.post {
                     runCatching { Shizuku.bindUserService(args, conn) }
                         .onFailure { e -> if (cont.isActive) cont.resumeWith(Result.failure(IllegalStateException("Shizuku: ${e.message}"))) }
                 }
             }
         }
-        return binder ?: throw IllegalStateException("Shizuku didn't start $what within 20 seconds. Restart Shizuku and try again.")
+        if (binder == null) {
+            registeredConn?.let { conn ->
+                onService(null)
+                onConnection(null)
+                mainHandler.post { runCatching { Shizuku.unbindUserService(args, conn, true) } }
+            }
+            throw IllegalStateException("Shizuku didn't start $what within 20 seconds. Restart Shizuku and try again.")
+        }
+        return binder
     }
 
     // ---------------- the virtual screen helper (docs/vscreen) ----------------
 
     private val vscreenLock = Mutex()
     @Volatile private var vscreenService: IBinder? = null
-    private var vscreenConnection: ServiceConnection? = null
+    @Volatile private var vscreenConnection: ServiceConnection? = null
 
     private fun vscreenArgs() = userServiceArgs(ai.antigem.data.vscreen.VScreenService::class.java.name, "vscreen")
 
@@ -254,35 +273,54 @@ object ShizukuShell {
         runCatching { Shizuku.unbindUserService(serviceArgs(), conn, true) }
     }
 
+    private suspend fun <T> withHelperRetry(block: (IBinder) -> T): T {
+        var lastErr: Throwable? = null
+        repeat(2) { attempt ->
+            val b = helper()
+            try {
+                return block(b)
+            } catch (e: android.os.RemoteException) {
+                lastErr = e
+                Log.w(TAG, "Helper binder died on attempt ${attempt + 1}: ${e.message}")
+                service = null
+                connection = null
+            }
+        }
+        throw IllegalStateException("Shizuku helper disconnected: ${lastErr?.message ?: "unknown error"}")
+    }
+
     /** The user the helper runs as (2000 shell, 0 root), asked from the helper itself. */
     suspend fun helperUid(): Int = withContext(Dispatchers.IO) {
-        val b = helper()
-        val data = Parcel.obtain()
-        val reply = Parcel.obtain()
-        try {
-            data.writeInterfaceToken(DeviceShellService.DESCRIPTOR)
-            b.transact(DeviceShellService.TRANSACTION_PING, data, reply, 0)
-            reply.readException()
-            reply.readInt()
-        } finally {
-            data.recycle(); reply.recycle()
+        withHelperRetry { b ->
+            val data = Parcel.obtain()
+            val reply = Parcel.obtain()
+            try {
+                data.writeInterfaceToken(DeviceShellService.DESCRIPTOR)
+                b.transact(DeviceShellService.TRANSACTION_PING, data, reply, 0)
+                reply.readException()
+                reply.readInt()
+            } finally {
+                data.recycle(); reply.recycle()
+            }
         }
     }
 
     /** Starts `sh -c [script]` in the helper. */
     suspend fun start(script: String): DeviceAccess.RunningCommand = withContext(Dispatchers.IO) {
-        val b = helper()
-        val data = Parcel.obtain()
-        val reply = Parcel.obtain()
-        val (id, fds) = try {
-            data.writeInterfaceToken(DeviceShellService.DESCRIPTOR)
-            data.writeString(script)
-            b.transact(DeviceShellService.TRANSACTION_RUN, data, reply, 0)
-            reply.readException()
-            val id = reply.readInt()
-            id to (reply.createTypedArray(ParcelFileDescriptor.CREATOR) ?: throw IllegalStateException("The Shizuku helper returned no pipes"))
-        } finally {
-            data.recycle(); reply.recycle()
+        val (b, id, fds) = withHelperRetry { binder ->
+            val data = Parcel.obtain()
+            val reply = Parcel.obtain()
+            val (cmdId, pipes) = try {
+                data.writeInterfaceToken(DeviceShellService.DESCRIPTOR)
+                data.writeString(script)
+                binder.transact(DeviceShellService.TRANSACTION_RUN, data, reply, 0)
+                reply.readException()
+                val cmdId = reply.readInt()
+                cmdId to (reply.createTypedArray(ParcelFileDescriptor.CREATOR) ?: throw IllegalStateException("The Shizuku helper returned no pipes"))
+            } finally {
+                data.recycle(); reply.recycle()
+            }
+            Triple(binder, cmdId, pipes)
         }
         val status = ParcelFileDescriptor.AutoCloseInputStream(fds[2])
         object : DeviceAccess.RunningCommand {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.*
@@ -60,14 +61,26 @@ internal fun ComposerAttachments(
     onRemoveAttachment: (String) -> Unit,
     onRetryAttachment: (String) -> Unit,
     selectedModel: AiModel,
-    onOpenModelSelector: () -> Unit
+    onOpenModelSelector: () -> Unit,
+    onReplaceAttachment: ((String, Uri) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val fileLinkHandler = LocalFileLinkHandler.current
     var previewImageUrl by remember(LocalChatKey.current) { mutableStateOf<String?>(null) }
+    var cropTarget by remember(LocalChatKey.current) { mutableStateOf<Pair<String, String>?>(null) }
     previewImageUrl?.let { url ->
         FullScreenImageDialog(imageUrl = url, title = L.components.chatInputBar.attachmentPreview,
             onDismiss = { previewImageUrl = null })
+    }
+    cropTarget?.let { (attId, source) ->
+        ImageCropDialog(
+            imageSource = source,
+            onCropped = { croppedUri ->
+                cropTarget = null
+                onReplaceAttachment?.invoke(attId, croppedUri)
+            },
+            onDismiss = { cropTarget = null }
+        )
     }
     val scroll = rememberLazyListState()
     var previousCount by remember { mutableIntStateOf(0) }
@@ -273,6 +286,19 @@ internal fun ComposerAttachments(
                     }
 
                     Spacer(modifier = Modifier.width(2.dp))
+                    if (isImg && imgSource != null && onReplaceAttachment != null) {
+                        IconButton(
+                            onClick = { cropTarget = att.id to imgSource },
+                            modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Crop,
+                                contentDescription = "Crop image",
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = { onRemoveAttachment(att.id) },
                         modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(32.dp)

@@ -2201,7 +2201,7 @@ object LocalEnvironmentManager {
 $pathExports
 export TERM="xterm-256color"
 export COLORTERM="truecolor"
-export TERMUX_VERSION="0.118.0"
+export TERMUX_VERSION="0.118.1"
 export TERMUX_MAIN_PACKAGE_NAME="${context.packageName}"
 export TERMUX_APK_RELEASE="GITHUB"
 export ANDROID_DATA="/data"
@@ -2252,7 +2252,7 @@ fi
                 """$pathExports
 export TERM="xterm-256color"
 export COLORTERM="truecolor"
-export TERMUX_VERSION="0.118.0"
+export TERMUX_VERSION="0.118.1"
 export TERMUX_MAIN_PACKAGE_NAME="${context.packageName}"
 export TERMUX_APK_RELEASE="GITHUB"
 export ANDROID_DATA="/data"
@@ -2373,10 +2373,15 @@ All files created here persist inside the application.
             env.putAll(paths)
             env["TERM"] = "xterm-256color"
             env["COLORTERM"] = "truecolor"
-            env["TERMUX_VERSION"] = "0.118.0"
+            env["TERMUX_VERSION"] = "0.118.1"
             env["TERMUX_MAIN_PACKAGE_NAME"] = context.packageName
             env["TERMUX_APK_RELEASE"] = "GITHUB"
             env["TERMUX_APP_PID"] = android.os.Process.myPid().toString()
+            env["TERMUX__USER_ID"] = (android.os.Process.myUid() / 100000).toString()
+            env["TERMUX_APP__PACKAGE_NAME"] = context.packageName
+            env["TERMUX_APP__PID"] = android.os.Process.myPid().toString()
+            env["TERMUX_APP__DATA_DIR"] = context.applicationInfo.dataDir
+            env["TERMUX_APP__FILES_DIR"] = context.filesDir.absolutePath
             env["ANDROID_DATA"] = "/data"
             env["ANDROID_ROOT"] = "/system"
             env["LANG"] = "en_US.UTF-8"

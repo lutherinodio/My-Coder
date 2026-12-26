@@ -179,6 +179,7 @@ fun ChatInputBar(
     attachmentProgress: Map<String, Float> = emptyMap(),
     onRemoveAttachment: (String) -> Unit = {},
     onRetryAttachment: (String) -> Unit = {},
+    onReplaceAttachment: ((String, Uri) -> Unit)? = null,
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onAttachClick: () -> Unit = {},
     /**
@@ -731,7 +732,7 @@ fun ChatInputBar(
                     ) {
                         Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             ComposerAttachments(attachments, isUploadingAttachment, attachmentProgress,
-                                onRemoveAttachment, onRetryAttachment, selectedModel, onOpenModelSelector)
+                                onRemoveAttachment, onRetryAttachment, selectedModel, onOpenModelSelector, onReplaceAttachment)
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(

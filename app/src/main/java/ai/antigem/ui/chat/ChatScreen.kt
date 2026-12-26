@@ -2687,6 +2687,7 @@ fun ChatScreen(
             isUploadingAttachment = isUploadingAttachment,
             attachmentProgress = attachmentProgress.filterKeys { id -> attachments.any { it.id == id } },
             onRemoveAttachment = { viewModel.removeAttachment(it) },
+            onReplaceAttachment = { id, uri -> viewModel.replaceAttachment(id, uri) },
             onRetryAttachment = { viewModel.retryAttachment(it, context) },
             onAddAttachment = { viewModel.addAttachment(it) },
             onAttachClick = { showAttachmentSelector = true },
