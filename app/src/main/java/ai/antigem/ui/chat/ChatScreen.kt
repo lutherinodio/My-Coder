@@ -2699,6 +2699,7 @@ fun ChatScreen(
             // hears) only for Antigravity: Claude, Codex, OpenCode and the on-device chat take no audio
             voiceEnabled = true,
             voiceNotesEnabled = isAgyChat,
+            replyCooldownSeconds = viewModel.replyCooldownSeconds.collectAsState().value,
             cascadeId = activeConversationKey,
             focusRequester = chatInputFocusRequester,
             messageQueue = viewModel.messageQueue,

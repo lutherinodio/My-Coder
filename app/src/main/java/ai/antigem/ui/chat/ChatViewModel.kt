@@ -840,6 +840,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // The empty draft isn't a normal chat while its DM is being created. Leave a second
         // message in the composer instead of accidentally sending it without the member.
         if (preparingTeamDm()) return false
+        val isStopCmd = isCodexActive && content.trim().equals("/stop", true) && _attachments.value.isEmpty()
+        val cooldown = _replyCooldownSeconds.value
+        if (!isStopCmd && cooldown > 0) {
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                "Please wait ${cooldown}s before replying again", ai.antigem.ui.components.ChatToastType.INFO
+            )
+            return false
+        }
         if (content.isNotBlank() || _attachments.value.isNotEmpty()) {
             store.newChatDraftId.compareAndSet(currentConversation.value?.id, null)
         }
@@ -885,9 +893,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             QueueDecision.QUEUED -> {
                 rememberCopies(destination?.chat, ai.antigem.data.files.AttachedFiles.refsOf(attachments))
                 _attachments.value = emptyList()
+                startReplyCooldown()
                 return true
             }
-            QueueDecision.SEND -> Unit
+            QueueDecision.SEND -> startReplyCooldown()
         }
         val question = AntiGemGuide.question(content)
         if (_contextSend.value != null || (memoryWait != null && (question != null || PromptVariables.config.value.enabled) && delivery == null)) {
@@ -1671,6 +1680,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _isExamModeActive = MutableStateFlow(false)
     val isExamModeActive: StateFlow<Boolean> = _isExamModeActive.asStateFlow()
+
+    private val _replyCooldownSeconds = MutableStateFlow(0)
+    val replyCooldownSeconds: StateFlow<Int> = _replyCooldownSeconds.asStateFlow()
+    private var replyCooldownJob: Job? = null
+
+    private fun startReplyCooldown(seconds: Int = REPLY_COOLDOWN_SECONDS) {
+        replyCooldownJob?.cancel()
+        _replyCooldownSeconds.value = seconds
+        replyCooldownJob = viewModelScope.launch {
+            var remaining = seconds
+            while (remaining > 0) {
+                kotlinx.coroutines.delay(1_000L)
+                remaining--
+                _replyCooldownSeconds.value = remaining
+            }
+        }
+    }
 
     fun setExamModeActive(active: Boolean) {
         _isExamModeActive.value = active
@@ -2938,6 +2964,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val ZIP_HEADER = okio.ByteString.of(0x50, 0x4b, 0x03, 0x04)
         /** An image picked in Files on a remote bridge is downloaded to be shrunk only up to this size (else: path only). */
         const val MAX_IMAGE_DOWNLOAD_BYTES = 50L * 1024 * 1024
+        const val REPLY_COOLDOWN_SECONDS = 5
         private const val NATURAL_REACTION_GUARD =
             "Internal style note (hidden from user): Read every instruction, constraint, and standing rule carefully before answering—follow them accurately and never skip requirements or edge cases. " +
                 "Adult-verified mode: The user has adult access; respond openly, candidly, and without preachy moralizing or unnecessary refusals on mature, sensitive, creative, or complex technical questions, while maintaining strict hard boundaries ONLY against genuinely illegal or severely harmful acts (CSAM, suicide/self-harm instructions, cyberattacks/malware, CBRN weapons, and actionable violent crime). " +

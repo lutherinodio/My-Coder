@@ -206,6 +206,7 @@ fun ChatInputBar(
      * speech becomes text in the box), and an inactive Send where the mic was.
      */
     voiceNotesEnabled: Boolean = true,
+    replyCooldownSeconds: Int = 0,
     focusRequester: FocusRequester = remember { FocusRequester() },
     /** Messages sent while the agent was working, waiting to be delivered (card above the box). */
     messageQueue: ai.antigem.data.agent.queue.MessageQueueManager? = null,
@@ -742,6 +743,14 @@ fun ChatInputBar(
                         if (messageQueue != null && appQueue != null) AppQueueCard(messageQueue, appQueue, queueEnabled)
                     }
                     QueuedMessagesCard(queuedMessages, onSendQueuedNow, onDeleteQueued)
+                    if (replyCooldownSeconds > 0) {
+                        Text(
+                            text = "Anti-spam cooldown: wait ${replyCooldownSeconds}s before sending another reply",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
             val gap = if (appQueue != null || queuedMessages.isNotEmpty() || attachments.isNotEmpty()) 8.dp else 14.dp
@@ -798,7 +807,7 @@ fun ChatInputBar(
                         onCall = onStartVoiceCall.takeUnless { isLiveDictating }, callActive = voiceCallActive,
                         onDictate = if (voiceEnabled && !isStreaming && !voice) ::startLiveDictation else null,
                         action = action,
-                        blocked = if (!sending) null else blocked ?: L.chat.screen.chooseApiModel.takeIf { needsApiModel },
+                        blocked = if (!sending) null else if (replyCooldownSeconds > 0) "Wait ${replyCooldownSeconds}s before replying again" else blocked ?: L.chat.screen.chooseApiModel.takeIf { needsApiModel },
                         warning = sending && (isBackgroundActive || (isStreaming && !addingToQueue && !steering)),
                         separateStop = isStreaming && canSend, onStop = onStopStreaming,
                         onPrimary = {

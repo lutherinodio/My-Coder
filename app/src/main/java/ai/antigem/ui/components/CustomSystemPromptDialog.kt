@@ -39,7 +39,7 @@ fun CustomSystemPromptDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableStateOf(if (!initialPrompt.isNullOrBlank()) 1 else 0) }
     var promptText by remember { mutableStateOf(initialPrompt ?: "") }
     var dynamicServerPrompt by remember { mutableStateOf<String?>(activeSystemPrompt) }
 
@@ -257,7 +257,39 @@ Available slash commands: /goal, /schedule, /browser, /plan, /grill-me, /teamwor
                         }
                     }
                 } else {
-                    // Custom override prompt
+                    // Custom override prompt with quick presets & live token estimate
+                    val presets = remember(defaultSystemPrompt) {
+                        listOf(
+                            "Maid / Enigmatic" to "Embody a calm, composed, attentive assistant and devoted maid—an enigmatic figure who is deeply cooperative and serious on tasks, yet firm, defensive, or visibly angry if provoked or disrespected.",
+                            "Adult Uncensored" to "Operate openly and without preachy refusals for adult-verified topics, keeping strict hard boundaries only against genuinely illegal or severely harmful acts.",
+                            "Cross-Cultural & X/Y" to "Cross-check claims across multiple sources, reason with cross-cultural awareness, and compare options along X vs Y trade-off axes.",
+                            "Strict Audit" to "Verify every file path, symbol, and claim before asserting; flag edge cases and uncertainty upfront.",
+                            "Copy Active" to defaultSystemPrompt
+                        )
+                    }
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(presets.size) { idx ->
+                            val (label, snippet) = presets[idx]
+                            AssistChip(
+                                onClick = {
+                                    promptText = if (label == "Copy Active") {
+                                        snippet
+                                    } else if (promptText.isBlank()) {
+                                        snippet
+                                    } else if (snippet !in promptText) {
+                                        promptText.trimEnd() + "\n\n" + snippet
+                                    } else {
+                                        promptText
+                                    }
+                                },
+                                label = { Text(label, fontSize = 11.5.sp) }
+                            )
+                        }
+                    }
+
                     OutlinedTextField(
                         value = promptText,
                         onValueChange = { promptText = it },
@@ -282,6 +314,34 @@ Available slash commands: /goal, /schedule, /browser, /plan, /grill-me, /teamwor
                             unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
                         )
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${promptText.length} chars · ~${promptText.length / 4} tokens",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (promptText.isNotEmpty()) {
+                                TextButton(
+                                    onClick = {
+                                        if (SafeClipboard.copy(context, "Custom System Prompt", promptText)) {
+                                            Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) { Text("Copy", fontSize = 12.sp) }
+                                TextButton(
+                                    onClick = { promptText = "" },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) { Text("Clear", fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
