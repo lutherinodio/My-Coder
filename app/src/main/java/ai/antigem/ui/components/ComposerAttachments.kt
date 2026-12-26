@@ -286,9 +286,11 @@ internal fun ComposerAttachments(
                     }
 
                     Spacer(modifier = Modifier.width(2.dp))
-                    if (isImg && imgSource != null && onReplaceAttachment != null) {
+                    val canCropLocally = isImg && imgSource != null && onReplaceAttachment != null &&
+                        !imgSource.startsWith("http://") && !imgSource.startsWith("https://")
+                    if (canCropLocally) {
                         IconButton(
-                            onClick = { cropTarget = att.id to imgSource },
+                            onClick = { cropTarget = att.id to imgSource!! },
                             modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(32.dp)
                         ) {
                             Icon(

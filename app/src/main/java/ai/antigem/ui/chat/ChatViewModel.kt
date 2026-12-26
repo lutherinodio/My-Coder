@@ -2046,7 +2046,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun replaceAttachment(attachmentId: String, newUri: android.net.Uri) {
         removeAttachment(attachmentId)
-        addAttachment(newUri)
+        addAttachmentFromUri(newUri, getApplication())
     }
 
     fun clearAttachments() {

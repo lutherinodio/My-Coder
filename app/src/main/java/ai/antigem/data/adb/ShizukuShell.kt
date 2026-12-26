@@ -205,6 +205,7 @@ object ShizukuShell {
         notReadyMessage()?.let { throw IllegalStateException(it) }
         var registeredConn: ServiceConnection? = null
         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var unboundOnCancel = false
         val binder = withTimeoutOrNull(20_000) {
             suspendCancellableCoroutine<IBinder> { cont ->
                 val conn = object : ServiceConnection {
@@ -220,6 +221,7 @@ object ShizukuShell {
                 registeredConn = conn
                 onConnection(conn)
                 cont.invokeOnCancellation {
+                    unboundOnCancel = true
                     onService(null)
                     onConnection(null)
                     mainHandler.post { runCatching { Shizuku.unbindUserService(args, conn, true) } }
@@ -232,10 +234,12 @@ object ShizukuShell {
             }
         }
         if (binder == null) {
-            registeredConn?.let { conn ->
-                onService(null)
-                onConnection(null)
-                mainHandler.post { runCatching { Shizuku.unbindUserService(args, conn, true) } }
+            if (!unboundOnCancel) {
+                registeredConn?.let { conn ->
+                    onService(null)
+                    onConnection(null)
+                    mainHandler.post { runCatching { Shizuku.unbindUserService(args, conn, true) } }
+                }
             }
             throw IllegalStateException("Shizuku didn't start $what within 20 seconds. Restart Shizuku and try again.")
         }
@@ -282,8 +286,11 @@ object ShizukuShell {
             } catch (e: android.os.RemoteException) {
                 lastErr = e
                 Log.w(TAG, "Helper binder died on attempt ${attempt + 1}: ${e.message}")
-                service = null
-                connection = null
+                bindLock.withLock {
+                    if (service === b) {
+                        stopHelper()
+                    }
+                }
             }
         }
         throw IllegalStateException("Shizuku helper disconnected: ${lastErr?.message ?: "unknown error"}")

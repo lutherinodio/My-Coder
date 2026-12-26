@@ -345,6 +345,7 @@ object LiteLlmMcp {
         temperature: Double? = null,
         topP: Double? = null,
         maxTokens: Int? = null,
+        activeCallRef: java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>? = null,
         onDelta: (content: String?, reasoning: String?) -> Unit
     ): Result<Pair<Int, Int>> = runCatching {
         val base = cfg.proxyUrl.trim().trimEnd('/').removeSuffix("/v1")
@@ -352,7 +353,6 @@ object LiteLlmMcp {
             put("model", model)
             put("messages", messages)
             put("stream", true)
-            put("stream_options", JSONObject().put("include_usage", true))
             if (temperature != null) put("temperature", temperature)
             if (topP != null) put("top_p", topP)
             if (maxTokens != null && maxTokens > 0) put("max_tokens", maxTokens)
@@ -368,33 +368,39 @@ object LiteLlmMcp {
         }
         var promptTokens = 0
         var completionTokens = 0
-        http.newCall(reqBuilder.build()).execute().use { resp ->
-            val body = resp.body ?: error("Empty response body")
-            if (!resp.isSuccessful) error("HTTP ${resp.code}: ${body.string()}")
-            body.source().use { source ->
-                while (!source.exhausted()) {
-                    val line = source.readUtf8Line() ?: break
-                    if (!line.startsWith("data:")) continue
-                    val data = line.removePrefix("data:").trim()
-                    if (data.isEmpty() || data == "[DONE]") continue
-                    val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
-                    val usage = obj.optJSONObject("usage")
-                    if (usage != null) {
-                        promptTokens = usage.optInt("prompt_tokens", promptTokens)
-                        completionTokens = usage.optInt("completion_tokens", completionTokens)
+        val call = http.newCall(reqBuilder.build())
+        activeCallRef?.set(call)
+        try {
+            call.execute().use { resp ->
+                val body = resp.body ?: error("Empty response body")
+                if (!resp.isSuccessful) error("HTTP ${resp.code}: ${body.string()}")
+                body.source().use { source ->
+                    while (!source.exhausted()) {
+                        val line = source.readUtf8Line() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val data = line.removePrefix("data:").trim()
+                        if (data.isEmpty() || data == "[DONE]") continue
+                        val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                        val usage = obj.optJSONObject("usage")
+                        if (usage != null) {
+                            promptTokens = usage.optInt("prompt_tokens", promptTokens)
+                            completionTokens = usage.optInt("completion_tokens", completionTokens)
+                        }
+                        val delta = obj.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta") ?: continue
+                        val content = delta.optString("content", "").takeIf { it.isNotEmpty() }
+                        val reasoning = (delta.optString("reasoning_content", "").ifEmpty { delta.optString("reasoning", "") })
+                            .takeIf { it.isNotEmpty() }
+                        if (content != null || reasoning != null) onDelta(content, reasoning)
                     }
-                    val delta = obj.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta") ?: continue
-                    val content = delta.optString("content", "").takeIf { it.isNotEmpty() }
-                    val reasoning = (delta.optString("reasoning_content", "").ifEmpty { delta.optString("reasoning", "") })
-                        .takeIf { it.isNotEmpty() }
-                    if (content != null || reasoning != null) onDelta(content, reasoning)
                 }
             }
+        } finally {
+            activeCallRef?.compareAndSet(call, null)
         }
         promptTokens to completionTokens
     }
 
-    private fun chatCompletion(cfg: LiteLlmSettings, model: String, system: String?, prompt: String): String {
+    private fun chatCompletion(cfg: LiteLlmSettings, model: String, system: String?, prompt: String): String = try {
         val base = cfg.proxyUrl.trim().trimEnd('/').removeSuffix("/v1")
         val messages = JSONArray().apply {
             if (!system.isNullOrBlank()) {
@@ -415,10 +421,12 @@ object LiteLlmMcp {
         if (cfg.maxContextTokens > 200_000 && "claude" in model.lowercase()) {
             reqBuilder.header("anthropic-beta", "context-1m-2025-08-07")
         }
-        return http.newCall(reqBuilder.build()).execute().use { resp ->
+        http.newCall(reqBuilder.build()).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) errorJson("HTTP ${resp.code}: $body") else body
         }
+    } catch (e: Exception) {
+        errorJson(e.message ?: "LiteLLM request failed")
     }
 
     private fun embeddings(cfg: LiteLlmSettings, model: String, input: String): String {

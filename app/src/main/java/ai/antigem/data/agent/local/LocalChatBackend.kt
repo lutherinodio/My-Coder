@@ -115,6 +115,7 @@ class LocalChatBackend(
     @Volatile private var live: ChatMessage? = null
     /** The chat whose answer (or compaction) is running; the engine does one at a time. */
     @Volatile private var streamingId: String? = null
+    private val activeLiteLlmCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>(null)
 
     /** "Working" (Stop button, spinner) only for the chat on screen, like the other agents. */
     internal val engineBusy = MutableStateFlow(false)
@@ -428,7 +429,7 @@ class LocalChatBackend(
         val i = c.messages.indexOfFirst { it.id == messageId && it.role == "user" }
         if (i < 0 || i <= c.summaryIndex) return
         val text = c.messages[i].content
-        val changed = c.copy(messages = c.messages.take(i), updatedAt = now())
+        val changed = c.copy(messages = c.messages.take(i), lastTokens = 0, updatedAt = now())
         chat = changed
         // the taken-back message's image copies would otherwise stay in media/ forever
         val dropped = c.messages.drop(i)
@@ -452,6 +453,7 @@ class LocalChatBackend(
         // Keep this tied to the same job so a later generation can never be cancelled here.
         while (job.isActive && _queueTurn.value == turn && openId == turn.chat) {
             LocalLlmEngine.cancel()
+            activeLiteLlmCall.getAndSet(null)?.cancel()
             kotlinx.coroutines.withTimeoutOrNull(250) { job.join() }
         }
         job.join()
@@ -460,6 +462,7 @@ class LocalChatBackend(
 
     override fun stopStreaming() {
         LocalLlmEngine.cancel()
+        activeLiteLlmCall.getAndSet(null)?.cancel()
     }
 
     /** Summarizes the chat so far (Compact): the model then sees only the summary and what comes next. */
@@ -667,7 +670,19 @@ class LocalChatBackend(
             val sys = systemPrompt(settings, summary)
             if (sys.isNotBlank()) put(JSONObject().put("role", "system").put("content", sys))
             for (m in input) {
-                put(JSONObject().put("role", m.role).put("content", m.content))
+                if (m.images.isNotEmpty() && liteCfg.lmmAware) {
+                    val parts = JSONArray().apply {
+                        if (m.content.isNotBlank()) put(JSONObject().put("type", "text").put("text", m.content))
+                        for (imgPath in m.images) {
+                            val bytes = runCatching { java.io.File(imgPath).readBytes() }.getOrNull() ?: continue
+                            val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                            put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")))
+                        }
+                    }
+                    put(JSONObject().put("role", m.role).put("content", parts))
+                } else {
+                    put(JSONObject().put("role", m.role).put("content", m.content))
+                }
             }
         }
 
@@ -693,7 +708,8 @@ class LocalChatBackend(
                 messages = apiMessages,
                 temperature = settings.temperature,
                 topP = settings.topP,
-                maxTokens = settings.maxOutput.takeIf { it > 0 }
+                maxTokens = settings.maxOutput.takeIf { it > 0 },
+                activeCallRef = activeLiteLlmCall
             ) { contentDelta, reasoningDelta ->
                 synchronized(text) {
                     if (contentDelta != null) text.append(contentDelta)

@@ -684,12 +684,14 @@ private suspend fun applyLiteLlmProxy(
             }
         } else {
             existing?.models.orEmpty().map { m ->
-                m.copy(context_length = m.context_length ?: maxContextTokens)
+                m.copy(context_length = maxContextTokens)
             }
         }
         val mergedHeaders = existing?.headers.orEmpty().toMutableMap()
-        if (maxContextTokens > 200_000L && !mergedHeaders.containsKey("anthropic-beta")) {
+        if (maxContextTokens > 200_000L) {
             mergedHeaders["anthropic-beta"] = "context-1m-2025-08-07"
+        } else {
+            mergedHeaders.remove("anthropic-beta")
         }
         val provider = (existing ?: OpenCodeCustomProvider()).copy(
             name = PROVIDER_NAME,

@@ -140,7 +140,7 @@ fun ImageCropDialog(
                                             val t = offsetY + normTop * imgH
                                             val r = offsetX + normRight * imgW
                                             val b = offsetY + normBottom * imgH
-                                            val hit = 48f
+                                            val hit = 48.dp.toPx()
                                             activeHandle = when {
                                                 abs(pos.x - l) < hit && abs(pos.y - t) < hit -> DragHandle.TOP_LEFT
                                                 abs(pos.x - r) < hit && abs(pos.y - t) < hit -> DragHandle.TOP_RIGHT
@@ -187,11 +187,13 @@ fun ImageCropDialog(
                                                 }
                                                 DragHandle.NONE -> Unit
                                             }
-                                            aspect.ratio?.let { targetRatio ->
-                                                val curW = (normRight - normLeft) * imgW
-                                                val desiredH = (curW / targetRatio) / imgH
-                                                val clampedH = desiredH.coerceIn(minSpan, 1f - normTop)
-                                                normBottom = (normTop + clampedH).coerceAtMost(1f)
+                                            if (activeHandle != DragHandle.MOVE && activeHandle != DragHandle.NONE) {
+                                                aspect.ratio?.let { targetRatio ->
+                                                    val curW = (normRight - normLeft) * imgW
+                                                    val desiredH = (curW / targetRatio) / imgH
+                                                    val clampedH = desiredH.coerceIn(minSpan, 1f - normTop)
+                                                    normBottom = (normTop + clampedH).coerceAtMost(1f)
+                                                }
                                             }
                                         }
                                     )
